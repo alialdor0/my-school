@@ -29,10 +29,12 @@ import { convertWritten } from '../../utils/assemble';
 // كتب حقيقية لكل صف تُضاف هنا. الصفوف التي ليس لها كتب حقيقية تعرض الكتب التجريبية.
 // كتب m2 وp6 ملف واحد مكتفٍ بنفسه (الملخصات والدروس والأسئلة داخله) يستورد أدوات الأسئلة من '../qhelp' فقط.
 // الاستثناءان: كتاب الحاسوب COMP يستورد m2-computer-summaries، وكتب p5 تستورد p5-<المادة>-summaries من مجلدها.
+// كل صف دالة تُستدعى عند أول طلب لكتبه فقط، فإذا فعّل Metro الاستيراد الكسول (inline requires) لا تُنفَّذ وحدات كتب الصفوف الأخرى
+// عند فتح التطبيق. السلوك نفسه تماماً دون ذلك.
 const REAL_BOOKS = {
-  m2: [AR1, AR2, ISL, BIO, SOC, PHY, MTH, ENG, ETH, COMP, CHEM],
-  p5: [P5_SOC, P5_ISL, P5_MATH, P5_MEX, P5_SCI, P5_AR, P5_EN],
-  p6: [P6_SOC, P6_ISL, P6_MATH, P6_MATHEX, P6_SCI, P6_AR, P6_EN],
+  m2: () => [AR1, AR2, ISL, BIO, SOC, PHY, MTH, ENG, ETH, COMP, CHEM],
+  p5: () => [P5_SOC, P5_ISL, P5_MATH, P5_MEX, P5_SCI, P5_AR, P5_EN],
+  p6: () => [P6_SOC, P6_ISL, P6_MATH, P6_MATHEX, P6_SCI, P6_AR, P6_EN],
 };
 
 // الأسئلة الكتابية القصيرة (الإكمال والإجابات القصيرة) تتحول إلى «تركيب»: جملة مفرّقة أو حروف أو أرقام يركّبها الطالب.
@@ -40,7 +42,7 @@ const REAL_BOOKS = {
 const CONVERTED = {};
 export const getBooks = (gradeId) => {
   if (!CONVERTED[gradeId]) {
-    CONVERTED[gradeId] = (REAL_BOOKS[gradeId] || SAMPLE_BOOKS).map((b) => ({ ...b, questions: convertWritten(b.questions).questions }));
+    CONVERTED[gradeId] = (REAL_BOOKS[gradeId] ? REAL_BOOKS[gradeId]() : SAMPLE_BOOKS).map((b) => ({ ...b, questions: convertWritten(b.questions).questions }));
   }
   return CONVERTED[gradeId];
 };
@@ -54,20 +56,6 @@ export function chapterExam(gradeId, book, ch) {
     id: `${gradeId}-${book.id}-${ch.id}`, title: `اختبار ${book.subject ? '' : `${book.title}: `}${ch.title}`, kind: 'pages', semester: ch.semester, subject: book.subject || book.title, bookTitle: book.title,
     questions: book.questions.filter((q) => inPages(q, ch.pages)),
   };
-}
-
-// الامتحانات الشهرية المؤلَّفة يدوياً في ملف الكتاب (book.monthlyExams): امتحان واحد لكل نموذج (A وB وC...).
-// تُوسَم كل مسألة بعنوان الباب الذي تقيسه (chapterTitle) فيظهر في تقرير النتيجة أداء الطالب في كل موضوع.
-export function monthlyExamsOf(gradeId, book) {
-  const out = [];
-  (book.monthlyExams || []).forEach((m) => m.forms.forEach((f) => {
-    out.push({
-      id: `${gradeId}-${book.id}-${m.id}-${f.key}`, title: `${m.title} • ${f.title}`, kind: 'monthly', semester: m.semester, subject: book.subject || book.title, bookTitle: book.title,
-      durationMinutes: m.durationMinutes, totalMarks: m.totalMarks, passMark: m.passMark, topics: m.topics,
-      questions: f.questions.map((q) => { const c = book.chapters.find((x) => x.id === q.topicId); return { ...q, chapterTitle: c ? c.title : '' }; }),
-    });
-  }));
-  return out;
 }
 
 // اختبار الفصل الدراسي الكامل للكتاب.
