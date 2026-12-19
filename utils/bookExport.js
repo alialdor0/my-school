@@ -2,6 +2,9 @@
 // وليس الملف الأصلي ولا صور صفحاته. منطق صرف: يبني HTML تحوّله expo-print إلى PDF، ويُختبر خارج الواجهة.
 export const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+// الحد الأقصى لصفحات الملف الواحد: يكفي لباب أو درس، ولا يسمح بإعادة نشر كتاب كامل (حقوق الكتب المدرسية).
+export const MAX_SHARE_PAGES = 40;
+
 // صفحات القارئ (1..count) من الاختيار. from وto رقما صفحتين مطبوعتين (كما في البحث)، وoffset عدد صفحات الغلاف والمقدمة.
 export function selectPages({ scope, page, from, to, count, offset = 0 }) {
   const n = Math.max(0, Math.floor(Number(count) || 0));
@@ -62,3 +65,6 @@ export function bookHtml({ title, pages, date }) {
 export const hasAnyText = (pages) => pages.some((p) => p.blocks.length > 0);
 // عتبة التنبيه قبل إنشاء ملف كبير (يستغرق وقتاً وذاكرة)
 export const BIG_EXPORT_PAGES = 120;
+
+// يرجع صفحات المشاركة بعد تطبيق الحد الأقصى: أكثر منه لا يُشارك أي شيء (لا قص صامت)، ويُبلغ الطالب بالسبب.
+export const limitShare = (pages) => (pages.length > MAX_SHARE_PAGES ? { pages: [], tooMany: true } : { pages, tooMany: false });

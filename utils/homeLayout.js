@@ -5,7 +5,7 @@ export const HOME_SECTIONS = [
   { key: 'classes', label: 'حصص اليوم' }, { key: 'homework', label: 'الواجبات والاختبارات' }, { key: 'tools', label: 'أدوات التعلم' }
 ];
 export const DEFAULT_ORDER = HOME_SECTIONS.map((s) => s.key);
-export const SIMPLE = ['goal', 'subjects']; // الوضع البسيط: المهمة مع قسمين فقط
+export const SIMPLE = ['quick', 'goal', 'subjects']; // الوضع البسيط: المهمة ثم أربعة اختصارات ثم إنجاز اليوم والمواد (الاختصارات لا تُرتَّب ولا تُخفى)
 export const labelOf = (k) => (HOME_SECTIONS.find((s) => s.key === k) || { label: k }).label;
 // يرجع الترتيب الكامل (مع إضافة الأقسام الجديدة إن لم تكن في ترتيب محفوظ قديم).
 export function fullOrder(settings) {

@@ -8,5 +8,7 @@ export async function saveJSON(key, value) {
 }
 // كتابة تُبلغ بالفشل (للحفظ الأساسي): ترمي خطأ بدل ابتلاعه.
 export async function saveJSONStrict(key, value) {
-  await AsyncStorage.setItem(key, JSON.stringify(value));
+  const text = JSON.stringify(value);
+  await AsyncStorage.setItem(key, text);
+  return text.length; // الحجم بالأحرف، لمراقبة نمو البيانات (utils/storageGuard.js)
 }
