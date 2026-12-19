@@ -3,10 +3,10 @@
 يقرأ كل ملف books/<الصف>/<اسم الكتاب>.pdf، ويحوّله إلى أوراق صور + نص للبحث، ويولّد data/pdfbooks.
 لا يعيد تحويل كتاب لم يتغير (يقارن بصمة الملف)، ويحذف ما حُذف مصدره.
 ملف اختياري بجانب الكتاب: <اسم الكتاب>.json مثل {"offset": 0, "toc": [{"title": "...", "page": 3}]}"""
-import argparse, glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, traceback, unicodedata
+import argparse, glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, unicodedata
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from collections import Counter
-from PIL import Image, ImageOps
+from PIL import Image
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--books', default='books'); ap.add_argument('--out', default='data/pdfbooks')
@@ -14,20 +14,11 @@ ap.add_argument('--width', type=int, default=720); ap.add_argument('--quality', 
 ap.add_argument('--cols', type=int, default=2); ap.add_argument('--rows', type=int, default=3)
 a = ap.parse_args()
 OCR_LANG = os.environ.get('OCR_LANG', 'ara+eng')
-# شغّل OCR لكل الصفحات عند الحاجة، وليس فقط الصفحات التي لا تحتوي نصاً مضمّناً.
-OCR_ALL = os.environ.get('OCR_ALL', '').lower() in ('1', 'true', 'yes')
-# إعداد مخصص قديم يبقى مدعوماً، لكن الوضع الافتراضي أصبح متعدد المحاولات لأن psm=6
-# يفسد الكتب ذات العمودين والعناوين والجداول.
-OCR_CONFIG = os.environ.get('OCR_CONFIG', '')
-OCR_PSMS = [int(x) for x in os.environ.get('OCR_PSMS', '3').split(',') if x.strip().isdigit()]
-OCR_FAST_PSMS = [int(x) for x in os.environ.get('OCR_FAST_PSMS', '3').split(',') if x.strip().isdigit()]
-AI_CORRECT = os.environ.get('AI_CORRECT', '').lower() in ('1', 'true', 'yes')
-AI_MODEL = os.environ.get('AI_CORRECTION_MODEL', '')
-AI_CHUNK_CHARS = int(os.environ.get('AI_CHUNK_CHARS', '2800'))
-AI_WARNED = False
+# إعدادات صارمة تعامل الصفحة كتلة متماسكة وتقلل تداخل اللغتين والأخطاء الإملائية (من نسخة التعرف الضوئي الكاملة). قابلة للتغيير من البيئة.
+OCR_CONFIG = os.environ.get('OCR_CONFIG', '--oem 1 --psm 6 -c preserve_interword_spaces=1 -c textord_heavy_nr=1')
 GRADES_ONLY = [g.strip() for g in os.environ.get('BOOK_GRADES', '').split(',') if g.strip()]      # فارغ = كل الصفوف
 TEXT_ONLY = [g.strip() for g in os.environ.get('TEXT_ONLY_GRADES', '').split(',') if g.strip()]  # صفوف بلا صور صفحات
-VERSION = 14  # يتغير عند تغيير طريقة التحويل ليُعاد تحويل الكتب
+VERSION = 8  # يتغير عند تغيير طريقة التحويل ليُعاد تحويل الكتب
 
 def sha1(path):
     h = hashlib.sha1()
@@ -96,135 +87,31 @@ def extract_text(pdf, n):
         except Exception: blocks = {}
     return text, blocks, headings, bad
 
-def _ocr_clean(t):
-    t = re.sub(r'[|~`^_]+', '', t or '')
-    t = re.sub(r'[ \t]+', ' ', unicodedata.normalize('NFKC', t))
-    t = re.sub(r'[\u064B-\u065F\u0670\u0640\u200e\u200f\u202a-\u202e\u2066-\u2069]', '', t)
-    return '\n'.join(ln.strip() for ln in t.split('\n') if ln.strip())
-
-def _ocr_score(t):
-    """درجة تقريبية: نفضّل العربية السليمة ونقلل الرموز والكلمات ذات الحرف الواحد."""
-    if not t or len(t) < 10: return -1000
-    words = re.findall(r'[\u0621-\u064A]{1,}', t)
-    ar = len(re.findall(r'[\u0621-\u064A]', t))
-    bad = len(re.findall(r'[�|~`^_]', t))
-    singles = sum(len(w) == 1 for w in words)
-    lines = [x for x in t.splitlines() if x.strip()]
-    return ar * 1.0 + min(len(words), 250) * 0.35 - bad * 8 - singles * 0.7 + min(len(lines), 80) * 0.08
-
-def _same_digits(a, b):
-    digits = lambda s: sorted(re.findall(r'[0-9\u0660-\u0669]+', s or ''))
-    return digits(a) == digits(b)
-
-def _ai_correct_text(text):
-    """تصحيح محافظ للنص العربي؛ يعيد النص الأصلي عند أي فشل أو تغيير خطير."""
-    if not AI_CORRECT or not text.strip(): return text
-    global AI_WARNED
-    if not AI_MODEL or not os.environ.get('OPENAI_API_KEY'):
-        if not AI_WARNED:
-            print('تحذير: التصحيح الذكي غير مفعّل فعلياً؛ اضبط OPENAI_API_KEY وAI_CORRECTION_MODEL. سيستمر التحويل بـOCR فقط.', file=sys.stderr)
-            AI_WARNED = True
-        return text
-    try:
-        from openai import OpenAI
-        client = OpenAI()
-    except Exception as e:
-        if not AI_WARNED:
-            print(f'تحذير: تعذر تشغيل مزود التصحيح الذكي ({e}). سيستمر التحويل بـOCR فقط.', file=sys.stderr)
-            AI_WARNED = True
-        return text
-    lines = text.splitlines()
-    chunks, current, size = [], [], 0
-    for line in lines:
-        if current and size + len(line) + 1 > AI_CHUNK_CHARS:
-            chunks.append(current); current = []; size = 0
-        current.append(line); size += len(line) + 1
-    if current: chunks.append(current)
-    corrected = []
-    system = ('أنت مدقق إملائي عربي محافظ. صحح أخطاء OCR الإملائية والمسافات فقط. '
-              'لا تعِد الصياغة، ولا تحذف أو تضف معنى، ولا تغيّر الأرقام أو الرموز أو أسماء الأعلام '
-              'أو المصطلحات العلمية أو الآيات. أعد JSON فقط بالشكل {"text":"..."}. '
-              'حافظ على عدد الأسطر وترتيبها، ولا تضف شرحاً.')
-    for chunk in chunks:
-        original = '\n'.join(chunk)
-        try:
-            r = client.chat.completions.create(
-                model=AI_MODEL,
-                messages=[{'role': 'system', 'content': system}, {'role': 'user', 'content': original}],
-                temperature=0,
-                max_completion_tokens=max(512, min(4096, len(original) * 2)),
-                response_format={'type': 'json_object'},
-            )
-            raw = (r.choices[0].message.content or '').strip()
-            obj = json.loads(raw)
-            out = obj.get('text', '') if isinstance(obj, dict) else ''
-            # بوابة جودة: نفس عدد الأسطر والأرقام، ونص قريب من الأصل.
-            if not isinstance(out, str) or len(out) < max(10, int(len(original) * 0.60)):
-                raise ValueError('نتيجة التصحيح قصيرة جداً')
-            if len(out.splitlines()) != len(chunk) or not _same_digits(original, out):
-                raise ValueError('التصحيح غيّر الأسطر أو الأرقام')
-            if len(re.findall(r'[\u0621-\u064A]', out)) < int(0.75 * len(re.findall(r'[\u0621-\u064A]', original))):
-                raise ValueError('التصحيح حذف حروفاً عربية كثيرة')
-            corrected.extend(out.splitlines())
-        except Exception as e:
-            print(f'تحذير: تعذر تصحيح جزء بالذكاء الاصطناعي، أُبقي النص الأصلي: {e}', file=sys.stderr)
-            corrected.extend(chunk)
-    return '\n'.join(corrected)
-
-def _ocr_page(png, pytesseract, thorough=False):
-    """ينفذ عدة أوضاع Tesseract ويعيد النص الأفضل بدلاً من افتراض تخطيط واحد."""
-    im = Image.open(png).convert('L')
-    # تحسين خفيف لا يمحو النقاط العربية: تباين تلقائي وتكبير، مع إبقاء الأصل كمحاولة.
-    # القراءة السريعة تكفي للصفحات التي فشل فيها الاستخراج فقط. أما الصفحة
-    # التالفة فعلياً فتأخذ المحاولات الكاملة، حتى لا يتحول الكتاب إلى ساعات.
-    variants = [im]
-    if thorough:
-        enhanced = ImageOps.autocontrast(im, cutoff=1)
-        variants.append(enhanced.resize((enhanced.width * 3 // 2, enhanced.height * 3 // 2), Image.Resampling.LANCZOS))
-    best = ''
-    for vi, image in enumerate(variants):
-        psms = OCR_PSMS if thorough else (OCR_FAST_PSMS or [3, 6])
-        for psm in psms:
-            cfg = OCR_CONFIG or f'--oem 1 --psm {psm} -c preserve_interword_spaces=1 -c textord_heavy_nr=1'
-            try:
-                out = _ocr_clean(pytesseract.image_to_string(image, lang=OCR_LANG, config=cfg, timeout=120))
-            except Exception:
-                continue
-            if _ocr_score(out) > _ocr_score(best): best = out
-    return best
-
 def ocr_missing(pdf, text, ink, bad=()):
-    """يقرأ الصفحات الممسوحة أو التالفة، ويمكنه إعادة قراءة كل الصفحات عبر OCR_ALL=1."""
+    """الصفحات التي فيها صورة بلا نص (مثل الصفحات الممسوحة) أو نصها مقطّع الحروف تُقرأ بالتعرف الضوئي إن توفر tesseract. يرجع أرقامها."""
     pages = []
     try:
         import pytesseract
-        from arabic_text import text_quality, is_garbled
+        from arabic_text import text_quality
     except Exception: return pages
     ar = lambda s: len(re.findall(r'[\u0621-\u064A]', s))
     for i in range(1, len(ink) + 1):
-        orig = text.get(str(i), '')
-        # OCR_ALL لا يعني إعادة قراءة كل صفحة سليمة؛ يعني فحص كل الصفحات
-        # واختيار الصفحات الضعيفة فقط. هذا يمنع تشغيل 6 محاولات على كتاب كامل.
-        if i not in bad and len(orig.strip()) >= 40 and not is_garbled(orig): continue
-        if not OCR_ALL and i not in bad and (len(orig.strip()) >= 40 or ink[i - 1] < 0.02): continue
+        if i not in bad and (len(text.get(str(i), '').strip()) >= 40 or ink[i - 1] < 0.02): continue
         tmp = tempfile.mkdtemp()
         try:
-            # 300dpi للكتب العربية؛ رفع الدقة مهم للنقاط والهمزات.
-            subprocess.run(['pdftoppm', '-f', str(i), '-l', str(i), '-r', '300' if (i in bad or OCR_ALL) else '220', '-gray', '-png', pdf, os.path.join(tmp, 'o')], check=True)
+            # الصفحة التالفة الترميز نقرؤها بدقة أعلى، فالتشكيل والنقاط الصغيرة تحتاجها
+            subprocess.run(['pdftoppm', '-f', str(i), '-l', str(i), '-r', '300' if i in bad else '200', '-gray', '-png', pdf, os.path.join(tmp, 'o')], check=True)
             png = glob.glob(os.path.join(tmp, 'o-*.png'))[0]
-            # محاولة واحدة سريعة أولاً. لا نستخدم المحاولات الست إلا إذا
-            # كانت النتيجة قصيرة أو ضعيفة، وهو ما يسرّع الكتب الممسوحة كثيراً.
-            t = _ocr_page(png, pytesseract, thorough=(i in bad))
-            if i not in bad and (_ocr_score(t) < 35 or len(re.findall(r'[\u0621-\u064A]', t)) < 20):
-                t = _ocr_page(png, pytesseract, thorough=True)
+            t = pytesseract.image_to_string(Image.open(png), lang=OCR_LANG, config=OCR_CONFIG, timeout=90)
+            t = re.sub(r'[|~`^_]+', '', t)            # رموز عشوائية يضيفها التعرف الضوئي
+            t = re.sub(r'[ \t]+', ' ', t)
+            t = unicodedata.normalize('NFKC', t)
+            t = re.sub(r'[\u064B-\u065F\u0670\u0640\u200e\u200f\u202a-\u202e\u2066-\u2069]', '', t)
+            t = '\n'.join(ln.strip() for ln in t.split('\n') if ln.strip())
             # لا نستبدل نصاً بآخر أسوأ منه: نقارن الجودة قبل القبول
+            orig = text.get(str(i), '')
             # صفحة نصها تالف: لا نقبل نتيجة تعرف ضوئي إلا إن بقي فيها معظم حروفها العربية وكانت أنظف (وإلا فهي أسوأ)
-            # في OCR_ALL لا نستبدل نص PDF إلا إذا كانت نتيجة OCR مساوية أو أفضل؛
-            # هذا يمنع إفساد صفحات PDF السليمة بسبب التعرف على صورة منخفضة الجودة.
-            accept = len(t) >= 20 and (i not in bad or (ar(t) >= 0.5 * ar(orig) and text_quality(t)[0] < text_quality(orig)[0]))
-            if OCR_ALL and orig.strip(): accept = accept and _ocr_score(t) >= _ocr_score(orig) * 0.92
-            if accept:
-                text[str(i)] = t; pages.append(i)
+            if len(t) >= 20 and (i not in bad or (ar(t) >= 0.5 * ar(orig) and text_quality(t)[0] < text_quality(orig)[0])): text[str(i)] = t; pages.append(i)
         except Exception as e:
             print('تعذر التعرف الضوئي للصفحة', i, e, file=sys.stderr)
         finally:
@@ -232,20 +119,13 @@ def ocr_missing(pdf, text, ink, bad=()):
     return pages
 
 def convert(pdf, out, meta_base, side, text_only=False):
-    # نبني في مجلد مؤقت ثم نستبدل الناتج القديم دفعة واحدة؛ إذا فشل PDF فلن
-    # يبقى في التطبيق كتاب ناقص أو صور بلا نص.
-    final_out = out
-    out = out + '.building'
-    shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out, exist_ok=True)
+    for f in glob.glob(os.path.join(out, 's*.jpg')): os.remove(f)
     tmp = tempfile.mkdtemp()
     # في وضع النص فقط نرسم الصفحات بدقة صغيرة لقياس الحبر والمقاس فقط، ولا نحفظ صوراً
     subprocess.run(['pdftoppm', '-png', '-scale-to-x', '144' if text_only else str(a.width), '-scale-to-y', '-1', pdf, os.path.join(tmp, 'pg')], check=True)
     files = sorted(glob.glob(os.path.join(tmp, 'pg-*.png')), key=lambda p: int(re.search(r'(\d+)\.png$', p).group(1)))
-    n = len(files)
-    if n == 0:
-        raise RuntimeError(f'لم ينتج pdftoppm أي صفحات من PDF: {pdf}. تحقق من أن الملف PDF سليم وغير محمي بكلمة مرور.')
-    W, H = Counter(Image.open(f).size for f in files).most_common(1)[0][0]
+    n = len(files); W, H = Counter(Image.open(f).size for f in files).most_common(1)[0][0]
     if text_only: W, H = a.width, round(a.width * H / W)
     per = a.cols * a.rows; sheets = 0 if text_only else (n + per - 1) // per
     for s in range(sheets):
@@ -260,26 +140,16 @@ def convert(pdf, out, meta_base, side, text_only=False):
         sheet.save(os.path.join(out, f's{s + 1}.jpg'), 'JPEG', quality=a.quality, optimize=True)
     ink = []
     for f in files:
-        g = Image.open(f).convert('L').resize((72, 100))
-        # متوافق مع Pillow القديم والجديد من دون تحذير getdata المهجور.
-        px = list(g.get_flattened_data()) if hasattr(g, 'get_flattened_data') else list(g.getdata())
+        g = Image.open(f).convert('L').resize((72, 100)); px = list(g.getdata())
         ink.append(sum(1 for v in px if v < 200) / len(px))
-    shutil.rmtree(tmp, ignore_errors=True)
+    shutil.rmtree(tmp)
     text, blocks, headings, bad = extract_text(pdf, n)
     ocr_pages = ocr_missing(pdf, text, ink, bad)
     if bad: print(f'  صفحات نصها مقطّع: {len(bad)}، أُعيدت بالتعرف الضوئي: {len([p for p in ocr_pages if p in bad])}')
     damaged = []
     try:
         from arabic_text import text_to_blocks, strip_damage, DAMAGE
-        # صحح كل النصوص عند تفعيل AI_CORRECT، وليس صفحات OCR فقط؛ فبعض ملفات
-        # PDF تحتوي نصاً مضمناً لكنه مليء بأخطاء الترميز أو الإملاء.
-        correction_targets = set(ocr_pages)
-        if AI_CORRECT: correction_targets.update(int(k) for k, v in text.items() if v and len(v.strip()) >= 20)
-        for pg in sorted(correction_targets):
-            if AI_CORRECT and text.get(str(pg), '').strip():
-                text[str(pg)] = _ai_correct_text(text[str(pg)])
-            if pg in ocr_pages or AI_CORRECT:
-                blocks[str(pg)] = text_to_blocks(text[str(pg)])
+        for pg in ocr_pages: blocks[str(pg)] = text_to_blocks(text[str(pg)])
         # ما لم يُقرأ بالتعرف الضوئي: نسجّل الصفحات التالفة ثم ننظف نصها (حذف الرموز التالفة وإصلاح ازدواج الهمزة)
         for k in list(text):
             if int(k) in ocr_pages: continue
@@ -293,17 +163,10 @@ def convert(pdf, out, meta_base, side, text_only=False):
     meta = dict(meta_base, count=n, offset=int(side.get('offset', 0)), size=[W, H], sheet={'cols': a.cols, 'rows': a.rows},
                 sample=False, textOnly=bool(text_only), toc=(side.get('toc') or auto_toc(headings)), ocr=ocr_pages, damaged=damaged)
     json.dump(meta, open(os.path.join(out, 'book.json'), 'w', encoding='utf-8'), ensure_ascii=False)
-    # الملف JSON فعلياً، لذلك يجب أن تكون لاحقته .json حتى يتعرف عليه
-    # TypeScript وMetro داخل React Native. كانت .yml تسبب TS2307 عند البناء.
-    json.dump({'text': text, 'blocks': blocks}, open(os.path.join(out, 'data.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    json.dump({'text': text, 'blocks': blocks}, open(os.path.join(out, 'data.yml'), 'w', encoding='utf-8'), ensure_ascii=False)
     imgs = ', '.join(f"require('./s{s + 1}.jpg')" for s in range(sheets))
     open(os.path.join(out, 'index.js'), 'w', encoding='utf-8').write(
-        "// مُولَّد تلقائياً. لا تعدّله يدوياً.\nimport meta from './book.json';\n\nexport default { ...meta, images: [" + imgs + "], data: require('./data.json') };\n")
-    # فحص أساسي قبل اعتماد الكتاب.
-    if n < 1 or not os.path.isfile(os.path.join(out, 'book.json')) or not os.path.isfile(os.path.join(out, 'data.json')):
-        raise RuntimeError('لم يتم إنشاء مخرجات كاملة للكتاب')
-    shutil.rmtree(final_out, ignore_errors=True)
-    os.replace(out, final_out)
+        "// مُولَّد تلقائياً. لا تعدّله يدوياً.\nimport meta from './book.json';\n\nexport default { ...meta, images: [" + imgs + "], data: require('./data.yml') };\n")
     return n, sheets
 
 os.makedirs(a.out, exist_ok=True)
@@ -326,7 +189,7 @@ for d in glob.glob(os.path.join(a.out, '*', 'book.json')):
 
 failed = 0
 for bid, (pdf, grade, title, side) in wanted.items():
-    out = os.path.join(a.out, bid); stamp = f"{VERSION}:ai={int(AI_CORRECT)}:{AI_MODEL}:{'T' if grade in TEXT_ONLY else 'I'}:{a.width}:{a.quality}:{a.cols}x{a.rows}:{sha1(pdf)}:{json.dumps(side, sort_keys=True, ensure_ascii=False)}"
+    out = os.path.join(a.out, bid); stamp = f"{VERSION}:{'T' if grade in TEXT_ONLY else 'I'}:{a.width}:{a.quality}:{a.cols}x{a.rows}:{sha1(pdf)}:{json.dumps(side, sort_keys=True, ensure_ascii=False)}"
     sf = os.path.join(out, '.stamp')
     if os.path.exists(sf) and open(sf, encoding='utf-8').read() == stamp and os.path.exists(os.path.join(out, 'book.json')):
         print('بلا تغيير:', bid, title); continue
@@ -338,10 +201,7 @@ for bid, (pdf, grade, title, side) in wanted.items():
         open(sf, 'w', encoding='utf-8').write(stamp)
         print(f'تم: {bid} {title} -> {n} صفحة، {sheets} ورقة')
     except Exception as e:
-        failed += 1
-        shutil.rmtree(out + '.building', ignore_errors=True)
-        print(f'::error file={pdf}::فشل تحويل الكتاب {title}: {e}', file=sys.stderr)
-        traceback.print_exc()
+        failed += 1; shutil.rmtree(out, ignore_errors=True); print('فشل تحويل', pdf, e, file=sys.stderr)
 
 # السجل: مرتب بالصف ثم بالعنوان
 items = []
