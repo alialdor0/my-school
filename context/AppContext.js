@@ -22,8 +22,9 @@ export function AppProvider({ children }) {
   const [state, setState] = useState({ activeId: null, profiles: {}, settings: DEFAULT_SETTINGS });
   const [hydrated, setHydrated] = useState(false);
   const [storageStatus, setStorageStatus] = useState({ state: 'idle', lastSavedAt: null, error: null });
+  const [storageChars, setStorageChars] = useState(0);
   const queue = useRef(null);
-  if (!queue.current) queue.current = createPersistQueue({ write: (v) => saveJSONStrict(KEY, v), onStatus: setStorageStatus });
+  if (!queue.current) queue.current = createPersistQueue({ write: async (v) => { const n = await saveJSONStrict(KEY, v); setStorageChars(n || 0); }, onStatus: setStorageStatus });
   const live = useRef(state); live.current = state;
 
   useEffect(() => {
@@ -108,12 +109,12 @@ export function AppProvider({ children }) {
     const students = Object.keys(state.profiles).filter((id) => state.profiles[id].user).map((id) => ({ id, user: state.profiles[id].user, gradeId: state.profiles[id].gradeId }));
     return {
       hydrated: hydrated && settingsReady, activeId: state.activeId, user: state.profiles[state.activeId] ? p.user : null, gradeId: p.gradeId, gems: p.gems, inv: p.inv, progress: p.progress,
-      settings, students, storageStatus, retrySave: () => queue.current.flushNow(),
+      settings, students, storageStatus, storageChars, retrySave: () => queue.current.flushNow(),
       login, logout, deleteStudent, importStudent, updateUser, setGrade, addGems, updateProgress, patchGrade, logActivity, recordEvents, grantBadges, buy, claim, equip, updateSettings, exportStudent,
       theme: pickTheme(settings),
       scale: (n) => Math.round(n * k),
     };
-  }, [state, settings, hydrated, settingsReady, storageStatus, login, logout, deleteStudent, importStudent, updateUser, setGrade, addGems, updateProgress, patchGrade, logActivity, recordEvents, grantBadges, buy, claim, equip, updateSettings, exportStudent]);
+  }, [state, settings, hydrated, settingsReady, storageStatus, storageChars, login, logout, deleteStudent, importStudent, updateUser, setGrade, addGems, updateProgress, patchGrade, logActivity, recordEvents, grantBadges, buy, claim, equip, updateSettings, exportStudent]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
