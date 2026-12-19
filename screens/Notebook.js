@@ -107,7 +107,7 @@ export default function Notebook({ onOpenChapter, intent, onIntentDone }) {
   const thumbW = Math.round(width - 72);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 96 }} keyboardShouldPersistTaps="handled">
       <View style={{ backgroundColor: cover, borderRadius: 14, padding: 18, marginBottom: 14 }}>
         <Txt size={26} weight="800" color={readableOn(cover)} accessibilityRole="header">مفكرتي</Txt>
         <Txt color={readableOn(cover)}>{`${notes.length} ملاحظة${cardTotal ? `، أتقنت ${cardMastered} من ${cardTotal} بطاقة` : ''}`}</Txt>

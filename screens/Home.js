@@ -17,10 +17,11 @@ import { BADGES } from '../utils/badges';
 import { openErrorIds } from '../utils/errors';
 import { itemsFor, nowAndNext, weekKey } from '../utils/schedule';
 import { visibleOrder } from '../utils/homeLayout';
+import { showBiboHelper, showTopBar } from '../utils/chrome';
 import { levelOf } from '../utils/level';
 import { tipOfDay } from '../utils/tips';
 import { remainingText, statusOf, styleOf, titleText } from '../data/subjectStyle';
-import { Bar, Btn, Card, Chip, Collapsible, H, Row, Tile, Txt, readableOn } from '../components/UI';
+import { ActionGrid, Bar, Btn, Card, Chip, Collapsible, H, Row, Tile, Txt, readableOn } from '../components/UI';
 import BiboCharacter from '../components/BiboCharacter';
 import { biboStateForHome, isLate } from '../utils/biboState';
 import { playBiboSound } from '../utils/biboSound';
@@ -202,7 +203,15 @@ export default function Home({ onChangeGrade }) {
   else if (tab === 'profile') body = <Profile onChangeGrade={onChangeGrade} intent={profileIntent} onIntentDone={() => setProfileIntent(null)} onOpenSub={(n) => { setTab('home'); setSub(n); }} />;
   else {
     const SEC = {
-      goal: (
+      quick: (
+      <ActionGrid key="quick" items={[
+        { icon: '🔁', label: 'أخطائي', hint: openErrors ? `${openErrors} تنتظر مراجعتك` : 'لا أخطاء الآن', primary: openErrors > 0, onPress: () => setSub('errors') },
+        { icon: '📝', label: 'الواجبات', hint: lateN ? `${lateN} متأخرة` : (upcoming.length ? `${upcoming.length} قادمة` : 'لا واجبات'), onPress: () => setSub('homework') },
+        { icon: '🗓️', label: 'جدولي', hint: live.next ? `القادمة: ${live.next.subject}` : 'حصص اليوم', onPress: () => setSub('schedule') },
+        { icon: '🧰', label: 'المزيد', hint: 'كل الأدوات والأقسام', onPress: () => updateSettings({ simpleHome: false }) },
+      ]} />
+    ),
+    goal: (
         <Card key="goal">
           <Txt size={19} weight="800">إنجازي اليوم</Txt>
           <Txt weight="700" style={{ marginTop: 4 }}>{`${pct}٪ من هدفك اليومي`}</Txt>
@@ -298,21 +307,23 @@ export default function Home({ onChangeGrade }) {
         </Pressable>
       ),
       tools: (
-        <Collapsible key="tools" title="أدوات التعلم" icon="🧰" sub="مراجعة الأخطاء، التركيز، اختبارات، خريطة المعرفة" open={isOpen('tools')} onToggle={() => toggleOpen('tools')}>
+        <Collapsible key="tools" title="أدوات التعلم" icon="🧰" sub="تدرّب، وتعرّف على مستواك" open={isOpen('tools')} onToggle={() => toggleOpen('tools')}>
+          <Txt size={14} weight="800" color={theme.sub} accessibilityRole="header" style={{ marginBottom: 4 }}>تدرّب</Txt>
           <Tile icon="🔁" title="مركز مراجعة الأخطاء" sub={openErrors ? `${openErrors} أسئلة تنتظر مراجعتك` : 'لا أخطاء مفتوحة الآن'} onPress={() => setSub('errors')} />
-          <Tile icon="⏱️" title="جلسة التركيز" sub="مؤقت مذاكرة بهدف وملخص" onPress={() => setSub('focus')} />
           <Tile icon="🧩" title="اختبار مخصص" sub="اختر المادة والأبواب والعدد والصعوبة" onPress={() => setSub('custom')} />
           <Tile icon="📈" title="الاختبار المتكيف" sub="تتغير صعوبته بحسب أدائك" onPress={() => setSub('adaptive')} />
-          <Tile icon="🔬" title="مختبر البيت" sub="أنشطة عملية بأدوات منزلية" onPress={() => setSub('missions')} />
-          <Tile icon="🧭" title="خريطة الجاهزية" sub="أين تقف في كل باب ومادة" onPress={() => setSub('readiness')} />
-          <Tile icon="🗺️" title="خريطة المعرفة" sub="كيف ترتبط دروسك ببعضها" onPress={() => setSub('knowledge')} />
           <Tile icon="👥" title="الاختبار الجماعي" sub="أكثر من طالب على جهاز واحد" onPress={() => setSub('party')} />
           {gp.rescue ? <Tile icon="🛟" title="مسار تحسين الدرجة" sub={`${gp.rescue.subject}: ${(gp.rescue.steps || []).filter(Boolean).length} من 3 خطوات`} onPress={() => setSub('rescue')} /> : null}
+          <Txt size={14} weight="800" color={theme.sub} accessibilityRole="header" style={{ marginTop: 8, marginBottom: 4 }}>اعرف مستواك ونظّم وقتك</Txt>
+          <Tile icon="🧭" title="خريطة الجاهزية" sub="أين تقف في كل باب ومادة" onPress={() => setSub('readiness')} />
+          <Tile icon="🗺️" title="خريطة المعرفة" sub="كيف ترتبط دروسك ببعضها" onPress={() => setSub('knowledge')} />
+          <Tile icon="⏱️" title="جلسة التركيز" sub="مؤقت مذاكرة بهدف وملخص" onPress={() => setSub('focus')} />
+          <Tile icon="🔬" title="مختبر البيت" sub="أنشطة عملية بأدوات منزلية" onPress={() => setSub('missions')} />
         </Collapsible>
       ),
     };
     body = (
-      <ScrollView contentContainerStyle={{ padding: 20 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 96 }}>
         <View style={{ backgroundColor: cover, borderRadius: 16, padding: 16, marginTop: 8, marginBottom: 12 }}>
           <Txt size={26} weight="800" color={onCover} accessibilityRole="header">{`${sticker} ${greetingFor()} ${user.name}`.trim()}</Txt>
           <Txt color={onCover}>{`${user.school}، الشعبة ${user.section}، ${info ? info.grade.name : ''}`}</Txt>
@@ -337,33 +348,28 @@ export default function Home({ onChangeGrade }) {
         {lessonAll.length ? <LessonsPromo next={lessonNext} done={lessonAll.filter((l) => lessonDone(gp, l.key)).length} total={lessonAll.length} onOpen={openLesson} onAll={() => setSub('lessons')} /> : null}
 
         {visibleOrder(settings).map((k) => SEC[k] || null)}
-        {settings.simpleHome ? (
-          <View style={{ marginTop: 8 }}>
-            <Txt size={13} color={theme.sub}>الرئيسية مبسّطة لتركز على مهمتك الآن. يمكنك عرض كل الأقسام متى شئت.</Txt>
-            <Row><Chip label="عرض كل الأقسام" onPress={() => updateSettings({ simpleHome: false })} /></Row>
-          </View>
-        ) : null}
       </ScrollView>
     );
   }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
-      {run || pending ? null : (
-        <Row style={{ justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: theme.border, backgroundColor: theme.card }}>
+      {showTopBar({ tab, sub, summary, run, pending }) ? (
+        <Row style={{ justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: theme.border, backgroundColor: theme.card }}>
           <Txt weight="800" accessibilityLabel={`رصيدك ${gems} جوهرة`}>{`💎 ${gems}`}</Txt>
           <Row>
             {[['store', '🛍', 'المتجر'], ['settings', '⚙️', 'الإعدادات']].map(([k, ic, l]) => (
-              <Pressable key={k} accessibilityRole="button" accessibilityLabel={l} onPress={() => toProfile(k)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, marginLeft: 8, borderRadius: 10, borderWidth: 1, borderColor: theme.border }}>
-                <Txt weight="700" size={14}>{`${ic} ${l}`}</Txt>
+              <Pressable key={k} accessibilityRole="button" accessibilityLabel={l} hitSlop={4} onPress={() => toProfile(k)}
+                style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: 4, borderRadius: 22, backgroundColor: pressed ? `${theme.primary}22` : 'transparent' })}>
+                <Txt size={22} style={{ textAlign: 'center' }}>{ic}</Txt>
               </Pressable>
             ))}
           </Row>
         </Row>
-      )}
+      ) : null}
       <View style={{ flex: 1 }}>
         {body}
-        <BiboHelper ctx={contextOf({ tab, sub, run, summary, pending })} hidden={!!run}
+        <BiboHelper ctx={contextOf({ tab, sub, run, summary, pending })} hidden={!showBiboHelper({ sub, summary, run, pending })}
           onAction={(key) => { const [kind, id] = key.split(':'); if (kind === 'tab') go(id); else { setTab('home'); setSummary(null); setSub(id); } }} />
       </View>
       {run ? null : (

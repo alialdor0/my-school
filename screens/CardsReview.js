@@ -37,7 +37,6 @@ export default function CardsReview({ onBack }) {
         <Back onPress={onBack} label="رجوع إلى مفكرتي" />
         <Txt size={24} weight="800" accessibilityRole="header">مراجعة البطاقات</Txt>
         <EmptyState state="celebrate" message="لا توجد بطاقات مستحقة اليوم، أحسنت! أضف بطاقات سؤال وجواب، أو احفظ الإجابات النموذجية كبطاقات من الأسئلة الكتابية." />
-        <Btn title="رجوع" kind="outline" onPress={onBack} />
       </ScrollView>
     );
   }

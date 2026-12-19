@@ -56,7 +56,6 @@ export default function CustomExam({ onBack, onStart }) {
         {!n && source === 'new' ? <Txt color={theme.sub}>حللت كل أسئلة هذه الاختيارات. جرّب «كل الأسئلة».</Txt> : null}
       </Card>
       <Btn title="ابدأ الاختبار" disabled={!n} onPress={() => onStart(built.exam)} />
-      <Btn title="رجوع" kind="outline" onPress={onBack} />
     </ScrollView>
   );
 }

@@ -59,7 +59,6 @@ export default function Subject({ name, onBack, onOpenChapter, onOpenLesson, onS
           </Card>
         );
       })}
-      <Btn title="رجوع" kind="outline" onPress={onBack} />
     </ScrollView>
   );
 }

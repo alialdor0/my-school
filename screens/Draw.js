@@ -56,7 +56,6 @@ export default function Draw({ onBack, existing }) {
       </Row>
       <Field label="وصف الرسم لقارئ الشاشة (مهم)" value={alt} onChangeText={setAlt} multiline placeholder="مثال: مثلث قائم، أضلاعه 3 و4 و5" />
       <Btn title="حفظ الرسم في مفكرتي" disabled={!title.trim() || strokes.length === 0} onPress={save} />
-      <Btn title="رجوع" kind="outline" onPress={onBack} />
     </ScrollView>
   );
 }

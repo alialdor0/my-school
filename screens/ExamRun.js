@@ -9,7 +9,7 @@ import { appendEvents, makeEvent } from '../utils/learningEvents';
 import { lookupQ } from '../utils/qindex';
 import { relatedIdea } from '../utils/explain';
 import { callName, callTag } from '../utils/addressee';
-import { subjectEmoji } from '../utils/subjectStyle';
+import { styleOf } from '../data/subjectStyle';
 import { CONF, CONF_KEYS, compactConfidence, confNote, summarizeConfidence } from '../utils/confidence';
 import { addTo, todayKey } from '../utils/activity';
 import { fail, success, successCombo } from '../utils/feedback';
@@ -174,6 +174,7 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
   }
   const last = idx === qs.length - 1;
   const tone = timerTone(left, (exam.minutes || 0) * 60) === 'danger' ? theme.danger : timerTone(left, (exam.minutes || 0) * 60) === 'warn' ? theme.accent : theme.primary;
+  const toneText = tone === theme.accent ? theme.accentText : tone; // النص الأصفر على الفاتح يحتاج درجة أغمق (التباين)
   const resolvedNow = !!mark || (GATED.includes(q.type) && isComplete(q, answers[q.id]));
   const run = liveFeathers(qs, answers, resolvedNow ? idx : idx - 1);
   const streak = run.streak;
@@ -202,11 +203,11 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
           <Pressable accessibilityRole="button" accessibilityLabel="خروج من الاختبار" onPress={confirmExit} style={{ minWidth: 48, minHeight: 44, justifyContent: 'center' }}><Txt color={theme.danger} weight="700">✕ خروج</Txt></Pressable>
           <View accessible accessibilityRole="header" accessibilityLabel={`${nm ? `${nm}، ` : ''}${exam.subject ? `${exam.subject}، ` : ''}سؤال ${idx + 1} من ${qs.length}`} style={{ alignItems: 'center' }}>
             <Txt weight="800" size={17}>{`سؤال ${idx + 1} من ${qs.length}`}</Txt>
-            {nm || exam.subject ? <Txt size={12} color={theme.sub}>{`${nm ? `تمرين ${nm}` : ''}${nm && exam.subject ? ' • ' : ''}${exam.subject ? `${subjectEmoji(exam.subject)} ${exam.subject}` : ''}`}</Txt> : null}
+            {nm || exam.subject ? <Txt size={12} color={theme.sub}>{`${nm ? `تمرين ${nm}` : ''}${nm && exam.subject ? ' • ' : ''}${exam.subject ? `${exam.subject === 'تدريب مختلط' ? '🔀' : styleOf(exam.subject).icon} ${exam.subject}` : ''}`}</Txt> : null}
           </View>
           {timed ? (settings.hideTimer
             ? <Pressable accessibilityRole="button" accessibilityLabel="أظهر المؤقت" onPress={() => updateSettings({ hideTimer: false })} style={{ minHeight: 44, justifyContent: 'center' }}><Txt color={theme.sub}>⏱ مخفي</Txt></Pressable>
-            : <View accessible accessibilityLabel={`اختبار موقّت. الوقت المتبقي ${fmtTime(left)}`} style={{ borderWidth: 1.5, borderColor: tone, backgroundColor: `${tone}22`, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 4 }}><Txt weight="800" color={tone}>{`⏱ ${fmtTime(left)}`}</Txt></View>)
+            : <View accessible accessibilityLabel={`اختبار موقّت. الوقت المتبقي ${fmtTime(left)}`} style={{ borderWidth: 1.5, borderColor: tone, backgroundColor: `${tone}22`, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 4 }}><Txt weight="800" color={toneText}>{`⏱ ${fmtTime(left)}`}</Txt></View>)
             : <View accessible accessibilityLabel="وضع التدريب: تحقق وشرح بعد كل سؤال" style={{ borderWidth: 1.5, borderColor: theme.primary, backgroundColor: `${theme.primary}22`, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 4 }}><Txt weight="800" color={theme.primary}>🟢 تدريب</Txt></View>}
         </Row>
         <View style={{ height: 8, backgroundColor: theme.border, borderRadius: 4, marginTop: 8, overflow: 'hidden' }}>
@@ -215,10 +216,10 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
         {!timed ? (
           <Row style={{ alignItems: 'center', marginTop: 6, flexWrap: 'wrap' }}>
             <View accessible accessibilityLabel={`ريشك في هذه الجولة ${run.total}`} style={{ minWidth: 64, marginEnd: 10 }}>
-              <Txt weight="800" color={theme.accent}>{`🪶 ${run.total}`}</Txt>
+              <Txt weight="800" color={theme.accentText}>{`🪶 ${run.total}`}</Txt>
               <FeatherPop pop={pop} />
             </View>
-            {streak >= 3 ? <Txt size={13} weight="800" color={theme.accent}>{`🔥 ${streak} متتالية ×${comboMultiplier(streak)}`}</Txt> : null}
+            {streak >= 3 ? <Txt size={13} weight="800" color={theme.accentText}>{`🔥 ${streak} متتالية ×${comboMultiplier(streak)}`}</Txt> : null}
           </Row>
         ) : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }} contentContainerStyle={{ alignItems: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -228,7 +229,7 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
             return (
               <Pressable key={x.id} onPress={() => setIdx(k)} hitSlop={6}
                 style={{ width: 30, height: 30, borderRadius: 15, marginHorizontal: 3, alignItems: 'center', justifyContent: 'center', borderWidth: cur ? 3 : 1, borderColor: cur ? theme.accent : theme.border, backgroundColor: a ? theme.primary : theme.card }}>
-                {cur ? <BiboIcon size={22} /> : <Txt size={12} weight="800" color={a ? theme.onPrimary : theme.text}>{flags[x.id] ? '⚑' : k + 1}</Txt>}
+                {cur ? <BiboIcon size={22} /> : <Txt size={12} compact weight="800" color={a ? theme.onPrimary : theme.text}>{flags[x.id] ? '⚑' : k + 1}</Txt>}
               </Pressable>
             );
           })}
@@ -274,8 +275,8 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
             <View accessible accessibilityLiveRegion="polite">
               <Card style={{ borderColor: mark === 'ok' ? theme.primary : theme.danger, borderWidth: 2 }}>
                 <Txt size={20} weight="800" color={mark === 'ok' ? theme.primary : theme.danger}>{mark === 'ok' ? '✓ صح' : '✗ خطأ'}</Txt>
-                {mark === 'ok' && pop && pop.q === q.id ? <Txt weight="800" color={theme.accent}>{`+${pop.gain} 🪶`}</Txt> : null}
-                {mark === 'ok' && streakCheer(streak) ? <Txt weight="700" color={theme.accent}>{`🔥 ${streakCheer(streak)}`}</Txt> : null}
+                {mark === 'ok' && pop && pop.q === q.id ? <Txt weight="800" color={theme.accentText}>{`+${pop.gain} 🪶`}</Txt> : null}
+                {mark === 'ok' && streakCheer(streak) ? <Txt weight="700" color={theme.accentText}>{`🔥 ${streakCheer(streak)}`}</Txt> : null}
                 <BiboCharacter state={mark === 'ok' ? 'celebrate' : 'encourage'} silent intensity={1 + Math.min(1.2, streak * 0.25)} size={48} layout="row" message={feedbackLine({ ok: mark === 'ok', seed: q.id, chosen: answerText(q, answers[q.id]), correct: correctText(q), why: q.why, pageRef: q.pageRef, chapter: hit && hit.ch ? hit.ch.title : '', helps: helpN, answered: answers[q.id] !== undefined , tag: callTag(nm) })} style={{ marginTop: 6 }} />
                 {mark === 'bad' ? <AnswerBlock q={q} answer={answers[q.id]} text={correctText(q)} style={{ marginTop: 6 }} /> : null}
               </Card>

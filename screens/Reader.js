@@ -5,7 +5,7 @@ import { searchBook, toNumber } from '../utils/bookSearch';
 import { pageSlot } from '../utils/sheet';
 import { loadBookData } from '../utils/bookData';
 import { splitLines } from '../utils/readLines';
-import { BIG_EXPORT_PAGES, blocksOf, bookHtml, hasAnyText, selectPages } from '../utils/bookExport';
+import { BIG_EXPORT_PAGES, blocksOf, bookHtml, hasAnyText, selectPages, MAX_SHARE_PAGES, limitShare } from '../utils/bookExport';
 import { pushRecent } from '../utils/recent';
 import { useStudyTimer } from '../utils/study';
 import ListenBar from '../components/ListenBar';
@@ -167,7 +167,8 @@ export default function Reader({ book: bookMeta, onClose, startPage, onStartExam
   }, [page]);
 
   // ----- مشاركة PDF -----
-  const shPages = selectPages({ scope: shScope, page, from: toNumber(shFrom), to: toNumber(shTo), count: book.count, offset: book.offset });
+  const shLimited = limitShare(selectPages({ scope: shScope, page, from: toNumber(shFrom), to: toNumber(shTo), count: book.count, offset: book.offset }));
+  const shPages = shLimited.pages;
   const sharePdf = async () => {
     if (dataFailed || (!data && !bookMeta.text)) return Alert.alert('لم يُحمَّل نص الكتاب', 'انتظر قليلاً ثم حاول مرة أخرى.');
     const pages = shPages.map((p) => ({ label: label(p), blocks: blocksOf(book, p) }));
@@ -263,7 +264,6 @@ export default function Reader({ book: bookMeta, onClose, startPage, onStartExam
             <Row style={{ flexWrap: 'wrap' }}>
               <Chip label={`هذه الصفحة (${label(page)})`} active={shScope === 'page'} onPress={() => setShScope('page')} />
               <Chip label="من صفحة إلى صفحة" active={shScope === 'range'} onPress={() => setShScope('range')} />
-              <Chip label="الكتاب كله" active={shScope === 'all'} onPress={() => setShScope('all')} />
             </Row>
             {shScope === 'range' ? (
               <Row>
@@ -271,7 +271,7 @@ export default function Reader({ book: bookMeta, onClose, startPage, onStartExam
                 <View style={{ flex: 1 }}><Field label="إلى" value={shTo} onChangeText={setShTo} keyboardType="numeric" /></View>
               </Row>
             ) : null}
-            <Txt color={theme.sub} accessibilityLiveRegion="polite">{shPages.length ? `سيحتوي الملف على ${shPages.length} ${shPages.length <= 10 ? 'صفحات' : 'صفحة'}.` : (shScope === 'range' ? `اكتب رقمي الصفحتين. صفحات الكتاب من 1 إلى ${Math.max(1, book.count - book.offset)}.` : 'لا توجد صفحات.')}</Txt>
+            <Txt color={theme.sub} accessibilityLiveRegion="polite">{shLimited.tooMany ? `الحد الأقصى ${MAX_SHARE_PAGES} صفحة في الملف الواحد (باب أو درس). قلّل المدى.` : shPages.length ? `سيحتوي الملف على ${shPages.length} ${shPages.length <= 10 ? 'صفحات' : 'صفحة'}.` : (shScope === 'range' ? `اكتب رقمي الصفحتين. صفحات الكتاب من 1 إلى ${Math.max(1, book.count - book.offset)}.` : 'لا توجد صفحات.')}</Txt>
             <Btn title={shBusy ? 'جارٍ إنشاء الملف...' : '📤 أنشئ PDF وشاركه'} disabled={shBusy || !shPages.length} onPress={sharePdf} />
           </View>
         ) : null}

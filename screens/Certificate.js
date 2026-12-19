@@ -63,7 +63,6 @@ export default function Certificate({ onBack }) {
           {it.ok ? <Row><Chip label={pick === it.id ? 'مفتوحة أعلاه' : 'اعرض الشهادة'} active={pick === it.id} onPress={() => setPick(it.id)} /></Row> : null}
         </Card>
       ))}
-      <Btn title="رجوع" kind="outline" onPress={onBack} />
     </ScrollView>
   );
 }

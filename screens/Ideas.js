@@ -45,7 +45,6 @@ export default function Ideas({ onBack }) {
           </Row>
         </Card>
       ))}
-      <Btn title="رجوع" kind="outline" onPress={onBack} />
     </ScrollView>
   );
 }

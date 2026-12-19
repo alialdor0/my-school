@@ -140,7 +140,6 @@ export default function Party({ onBack }) {
         ))}
         {missed.length ? <Btn title={`جولة جديدة بالأسئلة التي أخطأ فيها أحدهم (${missed.length})`} onPress={() => { setRound(round + 1); begin(shuffle(missed)); }} /> : <Card><Txt weight="700">أجاب الجميع عن كل الأسئلة بصورة صحيحة. أحسنتم.</Txt></Card>}
         <Btn title="جولة جديدة بأسئلة مختلفة" kind="outline" onPress={() => { setRound(1); setPhase('setup'); }} />
-        <Btn title="رجوع" kind="outline" onPress={onBack} />
       </ScrollView>
     );
   }

@@ -25,6 +25,7 @@ export default function Errors({ onBack, onStart, onOpenChapter }) {
   const [shown, setShown] = useState({});
   const [openF, setOpenF] = useState(false);
   const [groupBy, setGroupBy] = useState('chapter');
+  const [limit, setLimit] = useState(30); // نعرض 30 سؤالاً في كل مرة حتى لا تُرسم مئات البطاقات دفعة واحدة
   const idx = qIndex(gradeId);
   const stats = errorStats(errors);
 
@@ -59,7 +60,7 @@ export default function Errors({ onBack, onStart, onOpenChapter }) {
   const groups = (() => {
     const map = {}; const order = [];
     const keyOf = (r) => (groupBy === 'type' ? [r.h.q.type, typeLabel(r.h.q)] : groupBy === 'recent' ? ['all', 'الأحدث أولاً'] : [r.h.ch ? `${r.h.book.id}:${r.h.ch.id}` : 'x', r.h.ch ? `${r.h.subject}: ${r.h.ch.title}` : r.h.subject]);
-    rows.forEach((r) => { const [k, title] = keyOf(r); if (!map[k]) { map[k] = { key: k, title, items: [] }; order.push(k); } map[k].items.push(r); });
+    rows.slice(0, limit).forEach((r) => { const [k, title] = keyOf(r); if (!map[k]) { map[k] = { key: k, title, items: [] }; order.push(k); } map[k].items.push(r); });
     return order.map((k) => map[k]);
   })();
   // اختبرني بثلاثة أسئلة: السؤال نفسه وسؤالان مشابهان من الباب نفسه.
@@ -144,7 +145,7 @@ export default function Errors({ onBack, onStart, onOpenChapter }) {
           })}
         </Section>
       ))}
-      <Btn title="رجوع" kind="outline" onPress={onBack} />
+      {rows.length > limit ? <Btn title={`عرض المزيد (${rows.length - limit} متبقية)`} kind="outline" onPress={() => setLimit(limit + 30)} /> : null}
     </ScrollView>
   );
 }

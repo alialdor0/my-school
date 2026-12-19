@@ -38,7 +38,7 @@ export default function CalendarView({ onBack }) {
         <Txt weight="800" size={18} accessibilityRole="header">{`${MONTHS[m]} ${y}`}</Txt>
         <Chip label="الشهر التالي" onPress={() => setOff(off + 1)} />
       </Row>
-      <Row>{DAY_NAMES.map((n) => <View key={n} style={{ flex: 1 }}><Txt size={11} color={theme.sub} style={{ textAlign: 'center' }}>{n.replace('ال', '')}</Txt></View>)}</Row>
+      <Row>{DAY_NAMES.map((n) => <View key={n} style={{ flex: 1 }}><Txt size={11} compact color={theme.sub} style={{ textAlign: 'center' }}>{n.replace('ال', '')}</Txt></View>)}</Row>
       {rows.map((r, i) => (
         <Row key={i}>
           {r.map((d, j) => {
@@ -48,7 +48,7 @@ export default function CalendarView({ onBack }) {
               <Pressable key={j} accessibilityRole="button" accessibilityState={{ selected: sel === key }} accessibilityLabel={`${d} ${MONTHS[m]}: ${LEVEL_NAME[lv]}`} onPress={() => setSel(key)}
                 style={{ flex: 1, height: 52, margin: 1, borderRadius: 8, borderWidth: sel === key ? 3 : 1, borderColor: sel === key ? theme.accent : theme.border, backgroundColor: bg(lv), alignItems: 'center', justifyContent: 'center' }}>
                 <Txt size={14} weight="700" color={lv === 3 ? theme.onPrimary : theme.text} style={{ textAlign: 'center' }}>{String(d)}</Txt>
-                <Txt size={11} color={lv === 3 ? theme.onPrimary : theme.text} style={{ textAlign: 'center' }}>{MARK[lv]}</Txt>
+                <Txt size={11} compact color={lv === 3 ? theme.onPrimary : theme.text} style={{ textAlign: 'center' }}>{MARK[lv]}</Txt>
               </Pressable>
             );
           })}
@@ -62,7 +62,6 @@ export default function CalendarView({ onBack }) {
         <Txt weight="800">{`${sel}: ${LEVEL_NAME[sl]}`}</Txt>
         <Txt color={theme.sub}>{`الوقت ${minutesOf(sd)} دقيقة، الأسئلة ${sd.questions}، الصفحات ${sd.pages}، الدروس ${sd.lessons}، جلسات التركيز ${sd.sessions}`}</Txt>
       </Card>
-      <Btn title="رجوع" kind="outline" onPress={onBack} />
     </ScrollView>
   );
 }

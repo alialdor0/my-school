@@ -18,7 +18,6 @@ export default function Rescue({ onBack, onStart, onOpenChapter }) {
         <Back onPress={onBack} label="رجوع إلى الرئيسية" />
         <Txt size={26} weight="800" accessibilityRole="header">مسار تحسين الدرجة</Txt>
         <Card><Txt color={theme.sub}>لا يوجد مسار حالي. يظهر زر «ابدأ مسار تحسين الدرجة» بعد أي نتيجة منخفضة، ليحوّلها إلى خطة عملية.</Txt></Card>
-        <Btn title="رجوع" kind="outline" onPress={onBack} />
       </ScrollView>
     );
   }
@@ -114,7 +113,6 @@ export default function Rescue({ onBack, onStart, onOpenChapter }) {
         ) : null}
       </Step>
       <Btn title="إنهاء المسار" kind="outline" onPress={clear} />
-      <Btn title="رجوع" kind="outline" onPress={onBack} />
     </ScrollView>
   );
 }

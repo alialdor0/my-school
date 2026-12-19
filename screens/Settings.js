@@ -154,7 +154,7 @@ export default function Settings({ onChangeGrade, innerBack }) {
         <Toggle label="الوضع البسيط" hint="يعرض مهمتي الآن مع قسمين فقط: إنجازي اليوم وموادي" value={!!settings.simpleHome} onChange={(v) => updateSettings({ simpleHome: v })} />
         {!settings.simpleHome ? (
           <View>
-            <Txt color={theme.sub}>رتّب الأقسام بالأسهم، وأخفِ ما لا تحتاجه. «مهمتي الآن» تبقى دائماً في الأعلى.</Txt>
+            <Txt color={theme.sub}>رتّب الأقسام وأخفِ ما لا تحتاجه.</Txt>
             {order.map((k, i) => {
               const hidden = !!(settings.homeHidden || {})[k];
               return (
@@ -182,7 +182,7 @@ export default function Settings({ onChangeGrade, innerBack }) {
           </View>
         ) : (
           <View>
-            <Txt color={theme.sub}>رقم من 4 أرقام يمنع فتح التطبيق على من يمسك الجهاز. إن نسيته فلا يمكن استرجاعه إلا بحذف التطبيق، فاحتفظ بنسخة احتياطية.</Txt>
+            <Txt color={theme.sub}>رقم من 4 أرقام يقفل التطبيق. لا يُسترجع إن نُسي، فاحفظ نسخة احتياطية.</Txt>
             <Field label="الرقم السري" value={pin1} onChangeText={setPin1} keyboardType="number-pad" secureTextEntry maxLength={4} />
             <Field label="أعد كتابة الرقم" value={pin2} onChangeText={setPin2} keyboardType="number-pad" secureTextEntry maxLength={4} />
             <Btn title="تفعيل القفل" disabled={!/^\d{4}$/.test(pin1) || pin1 !== pin2} onPress={() => { updateSettings({ appPin: pinHash('app', pin1) }); setPin1(''); setPin2(''); }} />
@@ -203,7 +203,7 @@ export default function Settings({ onChangeGrade, innerBack }) {
           </View>
         ) : (
           <View>
-            <Txt color={theme.sub}>رقم من 4 أرقام يمنع غيرك من الدخول إلى ملفك على هذا الجهاز. إن نسيته فتحتاج إلى حذف الملف والبدء من جديد، فاحتفظ بنسخة احتياطية.</Txt>
+            <Txt color={theme.sub}>رقم من 4 أرقام يحمي ملفك على هذا الجهاز. لا يُسترجع إن نُسي، فاحفظ نسخة احتياطية.</Txt>
             <Field label="الرقم السري للملف" value={sp1} onChangeText={setSp1} keyboardType="number-pad" secureTextEntry maxLength={4} />
             <Field label="أعد كتابة الرقم" value={sp2} onChangeText={setSp2} keyboardType="number-pad" secureTextEntry maxLength={4} />
             <Btn title="حماية ملفي" disabled={!/^\d{4}$/.test(sp1) || sp1 !== sp2} onPress={() => { updateSettings({ studentPins: setPinFor(settings.studentPins, myKey, studentPinHash(sp1)) }); setSp1(''); setSp2(''); }} />
@@ -214,7 +214,7 @@ export default function Settings({ onChangeGrade, innerBack }) {
   const B_mode = (
       <Card>
         <Txt weight="700" size={18} style={{ marginBottom: 6 }}>طريقة الاختبارات الكتابية</Txt>
-        <Txt color={theme.sub}>عند وجود أسئلة تحتاج كتابة في اختبار، كيف يبدأ التطبيق؟</Txt>
+        <Txt color={theme.sub}>كيف تبدأ الأسئلة الكتابية في الاختبار؟</Txt>
         <Row style={{ flexWrap: 'wrap', marginTop: 6 }}>
           {[['ask', 'اسألني كل مرة'], ['all', 'كل الأسئلة دائماً'], ['nowrite', 'بدون كتابة دائماً']].map(([k, l]) => <Chip key={k} label={l} active={(settings.modePref || 'ask') === k} onPress={() => updateSettings({ modePref: k })} />)}
         </Row>
@@ -237,7 +237,7 @@ export default function Settings({ onChangeGrade, innerBack }) {
         <Txt weight="700" size={18} style={{ marginBottom: 6 }}>القراءة الصوتية</Txt>
         {ttsAvailable() ? (
           <View>
-            <Txt color={theme.sub}>زر «استمع» يظهر في ملخصات الأبواب وفي نص صفحات الكتب. يُظلَّل المقروء ويتبعه التمرير.</Txt>
+            <Txt color={theme.sub}>زر «استمع» في الملخصات وصفحات الكتب.</Txt>
             <Txt weight="700" style={{ marginTop: 8, marginBottom: 6 }}>سرعة القراءة</Txt>
             <Row style={{ flexWrap: 'wrap' }}>{RATES.map(([l, v]) => <Chip key={l} label={l} active={(settings.voiceRate || DEFAULT_RATE) === v} onPress={() => updateSettings({ voiceRate: v })} />)}</Row>
             <Txt weight="700" style={{ marginTop: 8, marginBottom: 6 }}>الصوت</Txt>
@@ -245,17 +245,17 @@ export default function Settings({ onChangeGrade, innerBack }) {
               <Chip label="تلقائي (الأفضل)" active={!settings.voiceId} onPress={() => { updateSettings({ voiceId: '' }); applyVoice(''); }} />
               {voices.slice(0, 8).map((v) => <Chip key={v.id} label={`${v.name}${String(v.quality) === 'Enhanced' ? ' (محسّن)' : ''}`} active={settings.voiceId === v.id} onPress={() => { updateSettings({ voiceId: v.id }); applyVoice(v.id); }} />)}
             </Row>
-            {voices.length === 0 ? <Txt size={13} color={theme.sub}>لم يُعثر على أصوات عربية. ثبّت صوتاً من إعدادات الجهاز.</Txt> : null}
+            {voices.length === 0 ? <Txt size={13} color={theme.sub}>لا يوجد صوت عربي. ثبّته من إعدادات الجهاز.</Txt> : null}
             <Txt weight="700" style={{ marginTop: 8, marginBottom: 6 }}>قراءة الإجابة عند الضغط عليها</Txt>
             <Row style={{ flexWrap: 'wrap' }}>
               <Chip label="مفعّلة" active={settings.readAnswers !== false} onPress={() => updateSettings({ readAnswers: true })} />
               <Chip label="متوقفة" active={settings.readAnswers === false} onPress={() => updateSettings({ readAnswers: false })} />
             </Row>
-            <Txt size={13} color={theme.sub}>عند الضغط على خيار الإجابة أو على الإجابة الصحيحة تُقرأ بصوت عالٍ، ثم يُقرأ شرحها بعد الإجابة الصحيحة. مع قارئ الشاشة يتكلم قارئ الشاشة نفسه.</Txt>
+            <Txt size={13} color={theme.sub}>تُقرأ الإجابة وشرحها بصوت عالٍ عند الضغط عليها.</Txt>
             <Btn title="جرّب القراءة" kind="outline" onPress={() => { if (!speakTest(settings.voiceRate || DEFAULT_RATE)) Alert.alert('تعذر التشغيل', 'لم تعمل القراءة الصوتية على هذا الجهاز.'); }} />
-            <Txt size={13} color={theme.sub}>للحصول على صوت أقرب إلى الإنسان نزّل صوتاً «محسّناً»: إعدادات الجهاز، إمكانية الوصول، المحتوى المنطوق، الأصوات، العربية.</Txt>
+            <Txt size={13} color={theme.sub}>لصوت أقرب إلى الإنسان نزّل صوتاً «محسّناً» من إعدادات الجهاز.</Txt>
           </View>
-        ) : <Txt color={theme.sub}>القراءة الصوتية غير متاحة في هذا الإصدار من التطبيق.</Txt>}
+        ) : <Txt color={theme.sub}>القراءة الصوتية غير متاحة.</Txt>}
       </Card>
   );
   const B_sfx = (
@@ -281,21 +281,21 @@ export default function Settings({ onChangeGrade, innerBack }) {
             <Toggle label="تذكير يومي بالهدف اليومي" value={settings.notifGoal} onChange={(v) => updateSettings({ notifGoal: v })} />
             {settings.notifGoal ? <Hours list={HOURS.goal} value={settings.notifGoalHour} field="notifGoalHour" /> : null}
           </View>
-        ) : <Txt color={theme.sub}>فعّل الإشعارات لتختار أنواع التذكيرات وأوقاتها.</Txt>}
+        ) : <Txt color={theme.sub}>فعّل الإشعارات لتختار التذكيرات.</Txt>}
       </Card>
   );
   const B_backup = (
       <Card>
         <Txt weight="700" size={18} style={{ marginBottom: 6 }}>نسخة احتياطية</Txt>
-        <Txt color={theme.sub}>احفظ نسخة من درجاتك وجواهرك وملاحظاتك ونشاطك، لتستعيدها إن حذفت التطبيق أو غيّرت الهاتف.</Txt>
+        <Txt color={theme.sub}>احفظ نسخة من تقدمك لتستعيدها عند تغيير الهاتف.</Txt>
         <Txt weight="700" style={{ marginTop: 8 }}>{`آخر نسخة: ${fmtWhen(settings.lastBackup)}`}</Txt>
         <Toggle label="تشفير النسخة بكلمة مرور (موصى به)" hint="تحمي خصوصيتك إن وصلت النسخة إلى شخص آخر" value={encrypt} onChange={setEncrypt} />
         {encrypt ? (
           <View>
             <Field label="كلمة مرور النسخة (6 أحرف فأكثر)" value={pw} onChangeText={setPw} secureTextEntry />
-            <Txt size={13} color={theme.danger}>كلمة المرور لا يمكن استعادتها. إن نسيتها فلن تستطيع فتح النسخة أبداً، فاكتبها في مكان آمن.</Txt>
+            <Txt size={13} color={theme.danger}>لا تُسترجع كلمة المرور؛ اكتبها في مكان آمن.</Txt>
           </View>
-        ) : <Txt size={13} color={theme.danger}>تنبيه: النسخة بلا كلمة مرور نص مقروء. لا ترسلها إلا لمن تثق به.</Txt>}
+        ) : <Txt size={13} color={theme.danger}>النسخة بلا كلمة مرور نص مقروء؛ لا ترسلها إلا لمن تثق به.</Txt>}
         <Btn title={busy ? 'جارٍ التجهيز...' : 'تصدير نسخة احتياطية'} disabled={busy || (encrypt && pw.trim().length < 6)} onPress={doExport} />
         <Btn title="حفظ نسخة على هذا الجهاز الآن" kind="outline" onPress={doLocal} />
         <Toggle label="نسخ تلقائي على الجهاز" hint="مرة كل يوم تقريباً عند فتح التطبيق، وتُحفظ آخر 5 نسخ" value={settings.autoBackup} onChange={(v) => updateSettings({ autoBackup: v })} />
@@ -326,7 +326,7 @@ export default function Settings({ onChangeGrade, innerBack }) {
       <Txt weight="700" size={18} style={{ marginBottom: 6 }}>بيبو المعلم</Txt>
       <Txt weight="700" style={{ marginTop: 4 }}>مدى ظهوره وصوته من تلقاء نفسه</Txt>
       <Row style={{ flexWrap: 'wrap' }}>{ch('biboLevel', 'quiet', 'هادئ')}{ch('biboLevel', 'normal', 'معتدل')}{ch('biboLevel', 'full', 'كثير')}</Row>
-      <Txt size={13} color={theme.sub}>هادئ: لا يظهر ولا يصدر صوتاً إلا إن ضغطت عليه. معتدل: عند فتح التبويبات الرئيسية ولحظات الإنجاز. كثير: في كل شاشة.</Txt>
+      <Txt size={13} color={theme.sub}>هادئ: بلا ظهور تلقائي. معتدل: التبويبات الرئيسية واللحظات المهمة. كثير: كل الشاشات.</Txt>
       <Txt weight="700" style={{ marginTop: 12 }}>زر مساعدة بيبو</Txt>
       <Row style={{ flexWrap: 'wrap' }}>
         <Chip label="ظاهر" active={settings.biboHelper !== false} onPress={() => updateSettings({ biboHelper: true })} />
@@ -334,14 +334,14 @@ export default function Settings({ onChangeGrade, innerBack }) {
       </Row>
       <Txt weight="700" style={{ marginTop: 12 }}>حركة بيبو</Txt>
       <Row style={{ flexWrap: 'wrap' }}>{ch('biboMotion', 'on', 'متحرك')}{ch('biboMotion', 'device', 'بحسب الجهاز')}{ch('biboMotion', 'off', 'ثابت')}</Row>
-      <Txt size={13} color={theme.sub}>«بحسب الجهاز» يتبع خيار «تقليل الحركة» في إعدادات هاتفك.</Txt>
+      <Txt size={13} color={theme.sub}>«بحسب الجهاز» يتبع «تقليل الحركة» في هاتفك.</Txt>
       <Txt weight="700" style={{ marginTop: 12 }}>نبرة صوته عند القراءة</Txt>
       <Row style={{ flexWrap: 'wrap' }}>{ch('biboPitch', 'normal', 'طبيعية')}{ch('biboPitch', 'cheerful', 'مرحة')}</Row>
       <Txt weight="700" style={{ marginTop: 12 }}>يقرأ نصيحة الشاشة بصوته عند فتحها</Txt>
       <Row style={{ flexWrap: 'wrap' }}>{ch('biboSpeak', false, 'لا')}{ch('biboSpeak', true, 'نعم')}</Row>
       <Txt weight="700" style={{ marginTop: 12 }}>مع قارئ الشاشة</Txt>
       <Row style={{ flexWrap: 'wrap' }}>{ch('biboSoundWithReader', false, 'بلا أصوات تلقائية')}{ch('biboSoundWithReader', true, 'اسمح بأصواته')}</Row>
-      <Txt size={13} color={theme.sub}>عند تشغيل VoiceOver أو TalkBack يصمت بيبو تلقائياً حتى لا يتداخل مع الصوت، إلا إن سمحت له هنا.</Txt>
+      <Txt size={13} color={theme.sub}>مع VoiceOver أو TalkBack يصمت بيبو إلا إن سمحت له هنا.</Txt>
     </Card>
   );
   const PAGES = [
@@ -369,7 +369,6 @@ export default function Settings({ onChangeGrade, innerBack }) {
       ) : (
         <View>
           <Txt size={26} weight="800" accessibilityRole="header" style={{ marginBottom: 4 }}>الإعدادات</Txt>
-          <Txt color={theme.sub} style={{ marginBottom: 4 }}>اختر قسماً لتعدّل ما فيه.</Txt>
           <View style={{ marginBottom: 12 }}><SaveStatus /></View>
           {PAGES.map((p) => <NavRow key={p.key} icon={p.icon} title={p.title} sub={p.sub} onPress={() => setPage(p.key)} />)}
           <Section icon="👋" title="ملف الطالب على هذا الجهاز">

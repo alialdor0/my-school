@@ -5,7 +5,7 @@ import { useApp } from '../context/AppContext';
 import { STAGES } from '../data/stages';
 import { STAGE_ENCOURAGE, STAGE_STYLE } from '../data/subjectStyle';
 import { contentStatusOf } from '../data/contentStatus';
-import { Btn, Card, Txt } from '../components/UI';
+import { Back, Card, Txt } from '../components/UI';
 import BiboCharacter from '../components/BiboCharacter';
 
 // mode='stage': اختيار المرحلة. mode='grade': اختيار الصف داخل المرحلة.
@@ -17,6 +17,7 @@ export default function Pick({ mode, stageId, canBack, onBack, onStage, onGrade 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
       <ScrollView contentContainerStyle={{ padding: 20 }}>
+        {canBack ? <Back onPress={onBack} /> : null}
         {mode === 'stage' && !canBack ? <Txt size={22} weight="800" accessibilityRole="header" style={{ marginTop: 16 }}>مرحباً بك في رحلتك التعليمية</Txt> : null}
         <Txt size={26} weight="800" accessibilityRole="header" style={{ marginTop: 12, marginBottom: 8 }}>{title}</Txt>
         {mode === 'grade' && stage && STAGE_ENCOURAGE[stage.id] ? <Txt color={theme.sub} style={{ marginBottom: 12 }}>{STAGE_ENCOURAGE[stage.id]}</Txt> : null}
@@ -43,7 +44,6 @@ export default function Pick({ mode, stageId, canBack, onBack, onStage, onGrade 
             </Card>
           </Pressable>
         ))}
-        {canBack ? <Btn title="رجوع" kind="outline" onPress={onBack} /> : null}
       </ScrollView>
     </SafeAreaView>
   );

@@ -100,7 +100,6 @@ export default function Homework({ onBack, remStatus }) {
       <Group icon="🔥" title="عاجلة" items={urgent} />
       <Group icon="🗓️" title="قادمة" items={rest} />
       <Group icon="✅" title="المنجزة" items={done} />
-      <Btn title="رجوع" kind="outline" onPress={onBack} />
     </ScrollView>
   );
 }

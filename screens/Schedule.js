@@ -120,7 +120,6 @@ export default function Schedule({ onBack, onGoHomework }) {
         ) : <Card><Txt color={theme.sub}>أضف حصصاً أولاً لتتمكن من نسخ الجدول.</Txt></Card>}
         {week !== BASE && hasOwnWeek(gp, week) ? <Btn title="إعادة هذا الأسبوع إلى الجدول الأساسي" kind="outline" onPress={resetWeek} /> : null}
       </Collapsible>
-      <Btn title="رجوع" kind="outline" onPress={onBack} />
     </ScrollView>
   );
 }

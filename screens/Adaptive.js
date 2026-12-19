@@ -97,7 +97,6 @@ export default function Adaptive({ onBack, onOpenChapter }) {
           <Txt color={theme.sub} style={{ textAlign: 'center' }}>حُفظ مستواك لهذه المادة، وتُضاف أخطاؤك إلى مركز المراجعة. هذه النتيجة لا تدخل في معدلك الرسمي.</Txt>
         </Card>
         <Btn title="اختبار متكيف جديد" onPress={() => { setReport(null); }} />
-        <Btn title="رجوع" kind="outline" onPress={onBack} />
       </ScrollView>
     );
   }

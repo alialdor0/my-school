@@ -69,7 +69,7 @@ export default function ExamResult({ exam, result, answers, onRetry, onExit, onO
         {nm ? <Txt weight="700" color={theme.sub} style={{ textAlign: 'center', marginBottom: 4 }}>{`${nm}، هذه نتيجتك`}</Txt> : null}
         <Txt size={52} weight="800" color={pass ? theme.primary : theme.danger} style={{ textAlign: 'center' }}>{result.percent}</Txt>
         <Txt style={{ textAlign: 'center' }}>من 100</Txt>
-        <Txt size={34} color={theme.accent} accessibilityLabel={starsLabel(starsFor(result.percent))} style={{ textAlign: 'center', marginTop: 2 }}>{starsText(starsFor(result.percent))}</Txt>
+        <Txt size={34} color={theme.accentText} accessibilityLabel={starsLabel(starsFor(result.percent))} style={{ textAlign: 'center', marginTop: 2 }}>{starsText(starsFor(result.percent))}</Txt>
         <Txt size={20} weight="700" color={pass ? theme.primary : theme.danger} style={{ textAlign: 'center', marginTop: 6 }}>{pass ? 'ناجح' : 'لم تبلغ حد النجاح بعد'}</Txt>
         <Txt color={theme.sub} style={{ textAlign: 'center', marginTop: 6 }}>{`إجابات صحيحة كاملة: ${full} من ${result.details.length}`}</Txt>
         {result.seconds ? <Txt color={theme.sub} style={{ textAlign: 'center', marginTop: 4 }}>{`الزمن المستغرق: ${fmtTime(result.seconds)}`}</Txt> : null}
