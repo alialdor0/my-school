@@ -21,7 +21,7 @@ export default function FeatherPop({ pop }) {
   if (!pop || off) return null;
   return (
     <Animated.Text accessibilityElementsHidden importantForAccessibility="no" pointerEvents="none"
-      style={{ position: 'absolute', top: -4, start: 0, fontWeight: '800', fontSize: 15, color: theme.accent, opacity: v.interpolate({ inputRange: [0, 0.15, 0.8, 1], outputRange: [0, 1, 1, 0] }),
+      style={{ position: 'absolute', top: -4, start: 0, fontWeight: '800', fontSize: 15, color: theme.accentText, opacity: v.interpolate({ inputRange: [0, 0.15, 0.8, 1], outputRange: [0, 1, 1, 0] }),
         transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{`+${pop.gain} 🪶`}</Animated.Text>
   );
 }

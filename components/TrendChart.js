@@ -17,7 +17,7 @@ export default function TrendChart({ results }) {
       <Row style={{ alignItems: 'flex-end', height: 120, marginTop: 8 }} accessible accessibilityLabel={`النتائج بالترتيب من الأقدم: ${list.map((r) => r.percent).join('، ')}`}>
         {list.map((r, i) => (
           <View key={`${r.examId}-${i}`} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: 120 }}>
-            <Txt size={11} style={{ textAlign: 'center' }}>{String(r.percent)}</Txt>
+            <Txt size={11} compact style={{ textAlign: 'center' }}>{String(r.percent)}</Txt>
             <View style={{ width: '60%', height: Math.max(4, Math.round(r.percent * 0.85)), backgroundColor: r.percent >= 50 ? theme.primary : theme.danger, borderRadius: 4 }} />
           </View>
         ))}

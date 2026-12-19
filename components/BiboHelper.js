@@ -60,7 +60,7 @@ export default function BiboHelper({ ctx, hidden, onAction }) {
             </Pressable>
           ) : null}
           <BiboCharacter state={cur.state} silent size={56} onPress={() => { setTip(null); setOpen('ctx'); }}
-            pressLabel=". اسأل بيبو، مساعدة هذه الشاشة" />
+            pressLabel=". اسأل بيبو" />
         </View>
       ) : null}
       <Modal visible={!!open} transparent animationType="slide" onRequestClose={close}>
@@ -74,7 +74,7 @@ export default function BiboHelper({ ctx, hidden, onAction }) {
             <ScrollView keyboardShouldPersistTaps="handled">
               <BiboCharacter state={help.state} size={84} message={help.intro} style={{ marginBottom: 10 }} />
               <H size={20} style={{ marginTop: 4 }}>{help.title}</H>
-              {help.tips.map((t, i) => <Txt key={i} style={{ marginBottom: 6 }}>{`• ${t}`}</Txt>)}
+              {(open === 'intro' ? help.tips : help.tips.slice(0, 2)).map((t, i) => <Txt key={i} style={{ marginBottom: 6 }}>{`• ${t}`}</Txt>)}
               {help.actions.length ? <Row style={{ flexWrap: 'wrap', marginTop: 6 }}>{help.actions.map((a) => <Chip key={a.key} label={a.label} onPress={() => act(a.key)} />)}</Row> : null}
               <Btn title="🔊 اسمع بيبو" kind="outline" onPress={() => speakNow(helpSpeech(help), settings.voiceRate || DEFAULT_RATE)} />
               <Btn title="إغلاق" onPress={close} />

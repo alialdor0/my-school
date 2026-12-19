@@ -4,8 +4,9 @@ import { useApp } from '../context/AppContext';
 import { tap } from '../utils/feedback';
 import { isLatin } from '../utils/arabic';
 import { fixNumbers } from '../utils/numfmt';
+import { MIN_TEXT } from '../theme';
 
-export function Txt({ size = 16, weight = '400', color, style, children, ...p }) {
+export function Txt({ size = 16, weight = '400', color, style, children, compact = false, ...p }) {
   const { theme, scale } = useApp();
   // نص إنجليزي في أغلبه: يُعرض من اليسار إلى اليمين حتى لا تختلط علامات الترقيم.
   const plain = typeof children === 'string' ? children : (Array.isArray(children) && children.every((c) => typeof c === 'string' || typeof c === 'number') ? children.join('') : null);
@@ -13,7 +14,7 @@ export function Txt({ size = 16, weight = '400', color, style, children, ...p })
   // الأعداد المجمَّعة بمسافات تبقى من اليسار إلى اليمين (7 000 000 000)، فلا تنعكس مجموعاتها داخل الفقرة العربية.
   const shown = typeof children === 'string' ? fixNumbers(children) : (Array.isArray(children) ? children.map((c) => (typeof c === 'string' ? fixNumbers(c) : c)) : children);
   return (
-    <Text {...p} style={[{ fontSize: scale(size), fontWeight: weight, color: color || theme.text, textAlign: ltr ? 'left' : 'right', writingDirection: ltr ? 'ltr' : 'rtl' }, style]}>
+    <Text {...p} style={[{ fontSize: scale(compact ? size : Math.max(size, MIN_TEXT)), fontWeight: weight, color: color || theme.text, textAlign: ltr ? 'left' : 'right', writingDirection: ltr ? 'ltr' : 'rtl' }, style]}>
       {shown}
     </Text>
   );
@@ -45,7 +46,7 @@ export function Chip({ label, active, onPress, a11yLabel }) {
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={a11yLabel || label} accessibilityState={{ selected: !!active }} onPress={() => { tap(); if (onPress) onPress(); }}
-      style={{ minWidth: 52, minHeight: 44, justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1.5, borderColor: active ? theme.primary : theme.border, backgroundColor: active ? theme.primary : theme.card, marginLeft: 8, marginBottom: 8, alignItems: 'center' }}>
+      style={({ pressed }) => ({ minWidth: 52, minHeight: 44, justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1.5, borderColor: active ? theme.primary : theme.border, backgroundColor: active ? theme.primary : theme.card, marginLeft: 8, marginBottom: 8, alignItems: 'center', opacity: pressed ? 0.8 : 1 })}>
       <Txt weight="700" color={active ? theme.onPrimary : theme.text} style={{ textAlign: 'center' }}>{label}</Txt>
     </Pressable>
   );
@@ -105,7 +106,7 @@ export function Bar({ percent, label, color, height = 10 }) {
 export function Tile({ title, sub, icon, onPress, label, color }) {
   const { theme } = useApp();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label || `${title}. ${sub || ''}`} onPress={() => { tap(); if (onPress) onPress(); }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label || `${title}. ${sub || ''}`} onPress={() => { tap(); if (onPress) onPress(); }} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
       <Card style={color ? { borderColor: color, borderWidth: 2 } : null}>
         <Row>
           {icon ? <Txt size={30} style={{ marginLeft: 12 }}>{icon}</Txt> : null}
@@ -122,12 +123,13 @@ export function Tile({ title, sub, icon, onPress, label, color }) {
 // زر رجوع نصي موحّد.
 export function Back({ onPress, label = 'رجوع' }) {
   const { theme } = useApp();
+  // النص الظاهر دائماً «رجوع» (قصير وموحّد)؛ الوجهة الكاملة (إلى الرئيسية...) لقارئ الشاشة فقط.
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tap(); if (onPress) onPress(); }}
-      style={{ alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, marginBottom: 6, borderRadius: 22, borderWidth: 1.5, borderColor: theme.primary }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tap(); if (onPress) onPress(); }} hitSlop={8}
+      style={({ pressed }) => ({ alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, marginBottom: 6, borderRadius: 22, backgroundColor: `${theme.primary}${pressed ? '30' : '18'}` })}>
       <Row style={{ alignItems: 'center' }}>
         <Txt color={theme.primary} weight="800" style={{ marginLeft: 6 }}>→</Txt>
-        <Txt color={theme.primary} weight="700">{label}</Txt>
+        <Txt color={theme.primary} weight="700">رجوع</Txt>
       </Row>
     </Pressable>
   );
@@ -209,7 +211,7 @@ export function ActionGrid({ items }) {
 export function NavRow({ icon, title, sub, onPress }) {
   const { theme } = useApp();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title}${sub ? `. ${sub}` : ''}`} onPress={() => { tap(); if (onPress) onPress(); }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}${sub ? `. ${sub}` : ''}`} onPress={() => { tap(); if (onPress) onPress(); }} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
       <Card>
         <Row>
           <Txt size={28} style={{ marginLeft: 12 }}>{icon}</Txt>
