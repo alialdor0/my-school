@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BIG_EXPORT_PAGES, blocksOf, bookHtml, esc, hasAnyText, selectPages } from '../utils/bookExport.js';
+import { MAX_SHARE_PAGES, limitShare, BIG_EXPORT_PAGES, blocksOf, bookHtml, esc, hasAnyText, selectPages } from '../utils/bookExport.js';
 
 test('اختيار الصفحات: صفحة، مدى بأرقام مطبوعة، كتاب كامل', () => {
   assert.deepEqual(selectPages({ scope: 'page', page: 5, count: 10 }), [5]);
@@ -76,4 +76,14 @@ test('كتاب كامل من 200 صفحة: HTML سليم وبحجم معقول',
   const html = bookHtml({ title: 'كتاب', pages });
   assert.equal((html.match(/<section class="page">/g) || []).length, 200);
   assert.ok(html.length < 3_000_000, String(html.length));
+});
+
+test('limitShare: حتى الحد الأقصى يمر، وأكثر منه لا يُشارك شيء', () => {
+  const ok = Array.from({ length: MAX_SHARE_PAGES }, (_, i) => i + 1);
+  assert.deepEqual(limitShare(ok), { pages: ok, tooMany: false });
+  const big = Array.from({ length: MAX_SHARE_PAGES + 1 }, (_, i) => i + 1);
+  assert.deepEqual(limitShare(big), { pages: [], tooMany: true });
+  assert.deepEqual(limitShare([]), { pages: [], tooMany: false });
+  // كتاب كامل بنطاق «الكل» يتجاوز السقف دائماً
+  assert.equal(limitShare(selectPages({ scope: 'all', count: 200 })).tooMany, true);
 });
