@@ -14,18 +14,20 @@ import { Back, Bar, Btn, Card, Chip, Empty, Field, Row, Txt } from '../component
 import { styleOf } from '../data/subjectStyle';
 import { buildHighlightExam, highlightIndex } from '../utils/highlightExam';
 import { pdfWithData } from '../utils/highlightExamUI';
+import { bookGuideHtml } from '../utils/studyGuide';
 
 // target: { kind: 'summary', bookId, chapterId } أو { kind: 'reader', bookId, page } يفتحها الرئيسية من «متابعة» أو من روابط الدروس.
 export default function Library({ onStart, target, onTargetDone }) {
   const { theme, gradeId, progress, updateProgress } = useApp();
   const books = getBooks(gradeId);
   const cstat = contentStatusOf(gradeId);
+  const [guideBusy, setGuideBusy] = useState(false); // إنشاء ملزمة PDF
   const [filter, setFilter] = useState('all'); // all | reading | done | fav
   const [query, setQuery] = useState('');
   const [bookId, setBookId] = useState(null);
   const [chapterId, setChapterId] = useState(null);
   const [sem, setSem] = useState(1);
-  const [section, setSection] = useState(null); // null | books | summaries
+  const [section, setSection] = useState(null); // null | books | summaries | guides
   const [reading, setReading] = useState(null); // كتاب PDF مفتوح
   const [startPage, setStartPage] = useState(1);
   const gp = progress[gradeId] || {};
@@ -67,6 +69,17 @@ export default function Library({ onStart, target, onTargetDone }) {
     if (!r.ok) return Alert.alert('لا يمكن بناء الاختبار', r.message);
     onStart(r.exam);
   };
+  // الملزمة: غلاف وفهرس ثم الدروس بخلاصتها الذهبية وأمثلتها وأسئلتها المحلولة (PDF) لكتاب أو لفصل دراسي منه.
+  const shareBookGuide = async (b, list, scopeLabel) => {
+    setGuideBusy(true);
+    try {
+      const Print = require('expo-print'); const Sharing = require('expo-sharing'); const d = new Date();
+      const html = bookGuideHtml({ book: b, gradeName: gradeInfo ? gradeInfo.grade.name : '', chapters: list, scopeLabel, date: `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}` });
+      const { uri } = await Print.printToFileAsync({ html, width: 595, height: 842 });
+      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: `${b.title} • ملزمة ${scopeLabel}` });
+      else Alert.alert('تعذرت المشاركة', 'المشاركة غير متاحة على هذا الجهاز.');
+    } catch (e) { Alert.alert('تعذر إنشاء الملزمة', 'حاول مرة أخرى.'); } finally { setGuideBusy(false); }
+  };
   const cp = chapterProgress(gradeId, gp);
   const recent = gp.recent || [];
   const fav = gp.favBooks || {};
@@ -89,6 +102,9 @@ export default function Library({ onStart, target, onTargetDone }) {
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="الملخصات" onPress={() => setSection('summaries')}>
           <Card><Txt size={34}>📝</Txt><Txt size={22} weight="800">الملخصات</Txt><Txt color={theme.sub} style={{ marginTop: 4 }}>ملخصات الأبواب مع تعريفات مهمة واختبار لكل باب.</Txt></Card>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="الملازم" onPress={() => setSection('guides')}>
+          <Card><Txt size={34}>📒</Txt><Txt size={22} weight="800">الملازم</Txt><Txt color={theme.sub} style={{ marginTop: 4 }}>ملزمة PDF لكل كتاب أو فصل دراسي: غلاف وفهرس، وخلاصة ذهبية، وأمثلة محلولة، وأهم الأسئلة بأجوبتها.</Txt></Card>
         </Pressable>
       </ScrollView>
     );
@@ -127,6 +143,33 @@ export default function Library({ onStart, target, onTargetDone }) {
             </Pressable>
           );
         })}
+      </ScrollView>
+    );
+  }
+
+  // الملازم: ملزمة PDF مستقلة لكل كتاب (الفصل الأول أو الثاني أو الكتاب كاملاً)
+  if (section === 'guides') {
+    const withBooks = books.filter((b) => b.chapters.length);
+    return (
+      <ScrollView contentContainerStyle={{ padding: 20 }}>
+        <Back onPress={() => setSection(null)} label="رجوع إلى المكتبة" />
+        <Txt size={26} weight="800" accessibilityRole="header" style={{ marginBottom: 12 }}>الملازم</Txt>
+        <Card><Txt color={theme.sub}>الملزمة ورقة مراجعة جاهزة للطباعة والمشاركة: غلاف وفهرس بالدروس وصفحاتها، ثم لكل درس خلاصته الذهبية وتعريفاته وأمثلته المحلولة وأخطاؤه الشائعة وأهم أسئلته بأجوبتها وتعليلها.</Txt></Card>
+        {withBooks.length === 0 ? <EmptyState state="sleep" message="لا توجد ملازم لهذا الصف بعد." /> : withBooks.map((b) => {
+          const col = styleOf(b.subject || b.title).color; const n = b.questions.filter((q) => q.inGuide).length;
+          const sems = [1, 2].filter((s) => b.chapters.some((c) => c.semester === s));
+          return (
+            <Card key={b.id} style={{ borderColor: col, borderWidth: 2 }}>
+              <Txt size={20} weight="700">{`${styleOf(b.subject || b.title).icon} ${b.title}`}</Txt>
+              <Txt color={theme.sub} style={{ marginTop: 4 }}>{`${b.chapters.length} دروس${n ? `، ${n} سؤالاً محلولاً` : ''}`}</Txt>
+              <Row style={{ flexWrap: 'wrap' }}>
+                {sems.length > 1 ? sems.map((s) => <Chip key={s} label={guideBusy ? 'جارٍ الإنشاء…' : `ملزمة ${s === 1 ? 'الفصل الأول' : 'الفصل الثاني'}`} onPress={() => { if (!guideBusy) shareBookGuide(b, b.chapters.filter((c) => c.semester === s), s === 1 ? 'الفصل الأول' : 'الفصل الثاني'); }} />) : null}
+                <Chip label={guideBusy ? 'جارٍ الإنشاء…' : 'ملزمة الكتاب كاملاً'} active onPress={() => { if (!guideBusy) shareBookGuide(b, b.chapters, 'الكتاب كاملاً'); }} />
+              </Row>
+            </Card>
+          );
+        })}
+        <Btn title="رجوع" kind="outline" onPress={() => setSection(null)} />
       </ScrollView>
     );
   }
