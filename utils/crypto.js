@@ -163,24 +163,50 @@ export function fromB64(str) {
   return new Uint8Array(out);
 }
 
-function randomBytes(n) {
+// مصدر العشوائية: crypto.getRandomValues إن وُجد في بيئة التشغيل. وإلا فبديل ليس CSPRNG حقيقياً:
+// نخلط Math.random والزمن وعدّاداً ثم نمرّرها عبر SHA-256. يكفي للأملاح والمتجهات الابتدائية (يلزم تفردها لا سريتها)،
+// لكن لعشوائية مشفّرة كاملة أضف حزمة expo-crypto لاحقاً.
+let rndCounter = 0;
+export function randomBytes(n) {
   const a = new Uint8Array(n);
-  try { if (typeof globalThis !== 'undefined' && globalThis.crypto && globalThis.crypto.getRandomValues) { globalThis.crypto.getRandomValues(a); return a; } } catch (e) {}
-  for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256) ^ (Date.now() >> (i % 8)) & 0xff;
+  try { if (typeof globalThis !== 'undefined' && globalThis.crypto && globalThis.crypto.getRandomValues) { globalThis.crypto.getRandomValues(a); return a; } } catch (e) { /* نكمل بالبديل */ }
+  for (let off = 0; off < n; off += 32) {
+    const now = typeof performance !== 'undefined' && performance.now ? performance.now() : 0;
+    const h = sha256(utf8(`${Math.random()}|${Math.random()}|${Date.now()}|${now}|${rndCounter++}`));
+    a.set(h.subarray(0, Math.min(32, n - off)), off);
+  }
   return a;
 }
 
+// الصيغتان: ESB1 (قديمة: عدد التكرارات ثابت في الكود) وESB2 (الحالية: عدد التكرارات داخل الرأس ويشمله التوقيع،
+// فيمكن رفعه مستقبلاً دون كسر نسخ قديمة). فكّ ESB1 يبقى مدعوماً دائماً.
 export const ENC_PREFIX = 'ESB1.';
+export const ENC_PREFIX_2 = 'ESB2.';
 export const ITERATIONS = 30000;
-export const isEncrypted = (text) => String(text || '').trim().startsWith(ENC_PREFIX);
+export const MIN_ITER = 1000;
+export const MAX_ITER = 1000000; // سقف يمنع ملفاً خبيثاً من تجميد الجهاز بعدد تكرارات هائل
+export const isEncrypted = (text) => { const s = String(text || '').trim(); return s.startsWith(ENC_PREFIX) || s.startsWith(ENC_PREFIX_2); };
 
 function keys(password, salt, iter) {
   const k = pbkdf2(utf8(String(password)), salt, iter, 64);
   return { enc: k.slice(0, 32), mac: k.slice(32) };
 }
+const sameBytes = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0; };
 
-// يشفّر نصاً بكلمة مرور: salt(16) + iv(16) + نص مشفر + توقيع(32).
+// الصيغة الحالية ESB2: iter(4) + salt(16) + iv(16) + نص مشفر + توقيع(32) على كل ما سبق (الرأس معه).
 export function encryptText(text, password, iter = ITERATIONS) {
+  const salt = randomBytes(16); const iv = randomBytes(16); const k = keys(password, salt, iter);
+  const ct = aesCtr(k.enc, iv, utf8(text));
+  const body = new Uint8Array(36 + ct.length);
+  body[0] = iter >>> 24; body[1] = iter >>> 16; body[2] = iter >>> 8; body[3] = iter;
+  body.set(salt, 4); body.set(iv, 20); body.set(ct, 36);
+  const mac = hmacSha256(k.mac, body);
+  const all = new Uint8Array(body.length + 32); all.set(body); all.set(mac, body.length);
+  return ENC_PREFIX_2 + toB64(all);
+}
+
+// الصيغة القديمة ESB1: salt(16) + iv(16) + نص مشفر + توقيع(32). أُبقيت للاختبار ولفكّ النسخ القديمة.
+export function encryptTextV1(text, password, iter = ITERATIONS) {
   const salt = randomBytes(16); const iv = randomBytes(16); const k = keys(password, salt, iter);
   const ct = aesCtr(k.enc, iv, utf8(text));
   const body = new Uint8Array(32 + ct.length); body.set(salt); body.set(iv, 16); body.set(ct, 32);
@@ -189,16 +215,25 @@ export function encryptText(text, password, iter = ITERATIONS) {
   return ENC_PREFIX + toB64(all);
 }
 
-// يرجع النص الأصلي، أو null إن كانت كلمة المرور خاطئة أو البيانات تالفة.
+// يرجع النص الأصلي، أو null إن كانت كلمة المرور خاطئة أو البيانات تالفة. المعامل iter للصيغة القديمة فقط.
 export function decryptText(payload, password, iter = ITERATIONS) {
   try {
-    const all = fromB64(String(payload).trim().slice(ENC_PREFIX.length));
+    const text = String(payload).trim();
+    if (text.startsWith(ENC_PREFIX_2)) {
+      const all = fromB64(text.slice(ENC_PREFIX_2.length));
+      if (all.length < 36 + 32) return null;
+      const it = ((all[0] << 24) | (all[1] << 16) | (all[2] << 8) | all[3]) >>> 0;
+      if (it < MIN_ITER || it > MAX_ITER) return null;
+      const body = all.slice(0, all.length - 32); const mac = all.slice(all.length - 32);
+      const k = keys(password, body.slice(4, 20), it);
+      if (!sameBytes(hmacSha256(k.mac, body), mac)) return null;
+      return fromUtf8(aesCtr(k.enc, body.slice(20, 36), body.slice(36)));
+    }
+    const all = fromB64(text.slice(ENC_PREFIX.length));
     if (all.length < 64) return null;
     const body = all.slice(0, all.length - 32); const mac = all.slice(all.length - 32);
     const k = keys(password, body.slice(0, 16), iter);
-    const want = hmacSha256(k.mac, body);
-    let diff = 0; for (let i = 0; i < 32; i++) diff |= want[i] ^ mac[i];
-    if (diff !== 0) return null;
+    if (!sameBytes(hmacSha256(k.mac, body), mac)) return null;
     return fromUtf8(aesCtr(k.enc, body.slice(16, 32), body.slice(32)));
   } catch (e) { return null; }
 }

@@ -12,3 +12,10 @@ export async function saveJSONStrict(key, value) {
   await AsyncStorage.setItem(key, text);
   return text.length; // الحجم بالأحرف، لمراقبة نمو البيانات (utils/storageGuard.js)
 }
+
+// واجهة غير متزامنة بسيطة فوق AsyncStorage لوحدة الحفظ المجزّأ (utils/shardedStore.js).
+export const storageAdapter = {
+  get: (key) => AsyncStorage.getItem(key),
+  set: (key, text) => AsyncStorage.setItem(key, text),
+  remove: (key) => AsyncStorage.removeItem(key),
+};
