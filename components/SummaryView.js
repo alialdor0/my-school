@@ -174,7 +174,7 @@ export default function SummaryView({ bookId, chapterId, onBack, onStart, backLa
       {done ? (
         <Card>
           <Txt weight="800" size={17} accessibilityRole="header">ماذا تعلمت؟</Txt>
-          <Txt color={theme.sub} style={{ marginBottom: 6 }}>اكتب بكلماتك أهم ما فهمته، وأكثر فكرة أعجبتك. تُحفظ في مفكرتي. أنت لا تحفظ فقط، بل تبني فهمك بنفسك.</Txt>
+          <Txt color={theme.sub} style={{ marginBottom: 6 }}>اكتب بكلماتك أهم ما فهمته، وأكثر فكرة أعجبتك. تُحفظ في مفكرتي.</Txt>
           <Field label="ما تعلمته" value={learn} onChangeText={(v) => { setLearn(v); setSavedLearn(false); }} multiline />
           <Btn title={savedLearn ? '✓ محفوظة في مفكرتي' : 'احفظ في مفكرتي'} disabled={!learn.trim() || savedLearn} onPress={saveLearn} />
         </Card>

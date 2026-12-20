@@ -84,7 +84,7 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
       <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
         {top}
         <Txt size={22} weight="800" accessibilityRole="header">{`🎯 سؤال تمهيدي ${pre + 1} من ${preQuestions.length}`}</Txt>
-        <Txt color={theme.sub} style={{ marginBottom: 8 }}>جرّب قبل الشرح حتى لو لم تكن متأكداً. لا تُحسب لك درجة، والمحاولة قبل التعلّم تساعدك على التذكر بعده.</Txt>
+        <Txt color={theme.sub} style={{ marginBottom: 8 }}>جرّب قبل الشرح، ولا تُحسب لك درجة.</Txt>
         {preRes === null ? (
           <>
             <Question key={pq.id} q={pq} answer={preAns} onChange={setPreAns} />
@@ -129,7 +129,7 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
         </Card>
         <Card>
           <Txt weight="800" size={18}>🎓 علّم بيبو</Txt>
-          <Txt color={theme.sub} style={{ marginBottom: 6 }}>اشرح بكلماتك أهم ما تعلمته في هذا الباب، كأنك تعلّم بيبو. شرح الفكرة بنفسك يثبّت فهمها.</Txt>
+          <Txt color={theme.sub} style={{ marginBottom: 6 }}>اشرح بكلماتك أهم ما تعلمته، كأنك تعلّم بيبو.</Txt>
           <Field label="اشرح لبيبو" value={tText} onChangeText={setTText} multiline accessibilityHint="اكتب شرحك بالعربية" />
           {!tCheck ? <Btn title="قارن بأفكار الباب" disabled={tText.trim().length < 10} onPress={() => setTCheck(true)} /> : (
             <>

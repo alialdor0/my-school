@@ -31,12 +31,14 @@ export function Card({ style, children }) {
 export function Btn({ title, onPress, kind = 'primary', disabled }) {
   const { theme } = useApp();
   const primary = kind === 'primary';
+  const danger = kind === 'danger'; // إجراء لا رجعة فيه: محيط أحمر
+  const accent = danger ? theme.danger : theme.primary;
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: !!disabled }}
       disabled={disabled} onPress={() => { tap(); if (onPress) onPress(); }}
-      style={({ pressed }) => ({ backgroundColor: primary ? theme.primary : 'transparent', borderColor: theme.primary, borderWidth: 1.5, borderRadius: 14, minHeight: 50, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : (pressed ? 0.82 : 1), marginTop: 8 })}>
-      <Txt weight="700" color={primary ? theme.onPrimary : theme.primary} style={{ textAlign: 'center' }}>{title}</Txt>
+      style={({ pressed }) => ({ backgroundColor: primary ? theme.primary : 'transparent', borderColor: accent, borderWidth: 1.5, borderRadius: 14, minHeight: 50, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : (pressed ? 0.82 : 1), marginTop: 8 })}>
+      <Txt weight="700" color={primary ? theme.onPrimary : accent} style={{ textAlign: 'center' }}>{title}</Txt>
     </Pressable>
   );
 }
