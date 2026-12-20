@@ -53,3 +53,27 @@ test('نموذج الدخول: الحقول الناقصة والرقم الاخ
   assert.notEqual(newPinProblem('12'), '');
   assert.notEqual(newPinProblem('12a4'), '');
 });
+
+import { PIN_ITERATIONS, checkPin, makePin } from '../utils/pin.js';
+
+test('رقم جديد: ملح عشوائي مختلف في كل مرة، والتحقق يعمل، والخاطئ يُرفض', () => {
+  const a = makePin('app', '1234'); const b = makePin('app', '1234');
+  assert.ok(a.startsWith(`p1$${PIN_ITERATIONS}$`)); assert.notEqual(a, b, 'ملح مختلف');
+  assert.deepEqual(checkPin('app', '1234', a), { ok: true, upgrade: null });
+  assert.equal(checkPin('app', '1235', a).ok, false);
+  assert.equal(checkPin('student', '1234', a).ok, false, 'النطاق جزء من التجزئة');
+});
+test('القديم يُقبل ويُرقّى تلقائياً بنجاح فقط', () => {
+  const legacy = pinHash('app', '4321');
+  const ok = checkPin('app', '4321', legacy);
+  assert.equal(ok.ok, true); assert.ok(ok.upgrade.startsWith('p1$'));
+  assert.equal(checkPin('app', '4321', ok.upgrade).ok, true, 'الترقية صالحة');
+  assert.deepEqual(checkPin('app', '0000', legacy), { ok: false, upgrade: null });
+  assert.equal(checkPin('pin', '1111', pinHash('pin', '1111')).ok, true, 'نطاق رقم ولي الأمر القديم');
+});
+test('سجل تالف أو فارغ أو بعدد تكرارات خطير يُرفض', () => {
+  assert.equal(checkPin('app', '1234', '').ok, false);
+  assert.equal(checkPin('app', '1234', 'p1$5$AAAA$BBBB').ok, false);
+  assert.equal(checkPin('app', '1234', 'p1$999999999$AAAA$BBBB').ok, false);
+  assert.equal(checkPin('app', '1234', 'p1$10000$$').ok, false);
+});
