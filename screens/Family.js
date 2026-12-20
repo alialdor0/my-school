@@ -28,7 +28,7 @@ export default function Family({ onBack }) {
       <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
         <Back onPress={onBack} label="رجوع إلى ملفي" />
         <Txt size={26} weight="800" accessibilityRole="header">المتابعة الأسرية</Txt>
-        <Card><Txt color={theme.sub}>اختر رقماً سرياً من أربعة أرقام لولي الأمر أو المعلم. يفتح به ملخصاً عن نشاط الطالب وتقدمه على هذا الجهاز. هذا قفل بسيط للخصوصية وليس تشفيراً.</Txt></Card>
+        <Card><Txt color={theme.sub}>اختر رقماً سرياً من أربعة أرقام لولي الأمر أو المعلم ليفتح ملخص نشاط الطالب. هذا قفل بسيط وليس تشفيراً.</Txt></Card>
         <Field label="الرقم السري (4 أرقام)" value={pin} onChangeText={setPin} keyboardType="number-pad" secureTextEntry maxLength={4} />
         <Field label="أعد كتابة الرقم" value={pin2} onChangeText={setPin2} keyboardType="number-pad" secureTextEntry maxLength={4} />
         <Btn title="حفظ الرقم السري" disabled={!valid || pin !== pin2} onPress={() => { updateSettings({ parentPin: hashPin(pin) }); setPin(''); setPin2(''); setOpen(true); }} />

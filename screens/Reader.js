@@ -252,13 +252,13 @@ export default function Reader({ book: bookMeta, onClose, startPage, onStartExam
               <Pressable key={h.page} accessibilityRole="button" accessibilityLabel={`${label(h.page)}، ${h.rects} تظليل، ${h.lines} سطر`} onPress={() => go(h.page)}>
                 <Card><Txt weight="700">{label(h.page)}</Txt><Txt color={theme.sub}>{`${h.rects} تظليل على الصورة، ${h.lines} سطر مظلل`}</Txt></Card>
               </Pressable>
-            )) : <Card><Txt color={theme.sub}>لم تظلل شيئاً بعد. على الصورة: اختر «تظليل» ثم اسحب بإصبعك. وفي «نص الصفحة»: اختر «تظليل الأسطر» واضغط على السطر.</Txt></Card>}
+            )) : <Card><Txt color={theme.sub}>لم تظلل شيئاً بعد. اختر «تظليل» واسحب على الصورة، أو «تظليل الأسطر» واضغط السطر في «نص الصفحة».</Txt></Card>}
           </View>
         ) : null}
         {panel === 'share' ? (
           <View>
             <Card>
-              <Txt>يُنشأ ملف PDF منسّق من نص الكتاب (العناوين والفقرات والبنود). هو نص مستخرج وليس الملف الأصلي ولا صور صفحاته، وقد تظهر فيه أخطاء بسيطة.</Txt>
+              <Txt>ملف PDF منسّق من نص الكتاب المستخرج (وليس الأصلي)، وقد تظهر فيه أخطاء بسيطة.</Txt>
             </Card>
             <Txt weight="700" style={{ marginTop: 6 }}>ما الذي تريد مشاركته؟</Txt>
             <Row style={{ flexWrap: 'wrap' }}>

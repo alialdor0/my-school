@@ -17,7 +17,7 @@ export default function Rescue({ onBack, onStart, onOpenChapter }) {
       <ScrollView contentContainerStyle={{ padding: 20 }}>
         <Back onPress={onBack} label="رجوع إلى الرئيسية" />
         <Txt size={26} weight="800" accessibilityRole="header">مسار تحسين الدرجة</Txt>
-        <Card><Txt color={theme.sub}>لا يوجد مسار حالي. يظهر زر «ابدأ مسار تحسين الدرجة» بعد أي نتيجة منخفضة، ليحوّلها إلى خطة عملية.</Txt></Card>
+        <Card><Txt color={theme.sub}>لا يوجد مسار حالي. يظهر «ابدأ مسار تحسين الدرجة» بعد أي نتيجة منخفضة.</Txt></Card>
       </ScrollView>
     );
   }

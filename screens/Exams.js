@@ -211,7 +211,7 @@ export default function Exams({ onStart, onOpenSub, subject: subjectProp, setSub
               <Btn title="اختبرني على تظليلاتي" kind="outline" onPress={() => quizHighlights(b)} />
             </Card>
           ))}
-          {mBooks.length ? <Card><Txt color={theme.sub}>امتحان شامل لكل المنهج بمؤقت لا يتوقف. تظهر النتيجة بعد التسليم، ويُسلَّم تلقائياً عند انتهاء الوقت.</Txt></Card> : null}
+          {mBooks.length ? <Card><Txt color={theme.sub}>امتحان شامل بمؤقت لا يتوقف، تظهر نتيجته بعد التسليم، ويُسلَّم تلقائياً عند انتهاء الوقت.</Txt></Card> : null}
           {mBooks.map((b) => {
             const n = Math.min(b.questions.length, 30);
             return (

@@ -36,7 +36,7 @@ export default function CardsReview({ onBack }) {
       <ScrollView contentContainerStyle={{ padding: 20 }}>
         <Back onPress={onBack} label="رجوع إلى مفكرتي" />
         <Txt size={24} weight="800" accessibilityRole="header">مراجعة البطاقات</Txt>
-        <EmptyState state="celebrate" message="لا توجد بطاقات مستحقة اليوم، أحسنت! أضف بطاقات سؤال وجواب، أو احفظ الإجابات النموذجية كبطاقات من الأسئلة الكتابية." />
+        <EmptyState state="celebrate" message="لا توجد بطاقات مستحقة اليوم، أحسنت! أضف بطاقة سؤال وجواب، أو احفظ إجابة نموذجية كبطاقة." />
       </ScrollView>
     );
   }
@@ -47,7 +47,7 @@ export default function CardsReview({ onBack }) {
         <Card>
           <Txt weight="700">{`راجعت ${queue.length} بطاقات`}</Txt>
           <Txt color={theme.sub}>{`بسهولة: ${stat.easy}، بصعوبة: ${stat.hard}، لم أعرفها: ${stat.again}`}</Txt>
-          <Txt color={theme.sub} style={{ marginTop: 6 }}>سيعرض لك التطبيق كل بطاقة في موعدها: بعد يوم أو 3 أيام أو أسبوع بحسب معرفتك لها.</Txt>
+          <Txt color={theme.sub} style={{ marginTop: 6 }}>تعود كل بطاقة في موعدها بحسب معرفتك لها.</Txt>
         </Card>
         <Btn title="العودة إلى مفكرتي" onPress={onBack} />
       </ScrollView>

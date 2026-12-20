@@ -114,7 +114,7 @@ export default function Profile({ onChangeGrade, intent, onIntentDone, onOpenSub
           <ProgressDashboard o={o} />
         </Collapsible>
         <Collapsible title="نتائجي" icon="📝" sub={periods.length ? `${periods.length} فترات، ${results.length} نتائج` : 'لا نتائج بعد'} open={openRes} onToggle={() => setOpenRes(!openRes)}>
-          {periods.length === 0 ? <EmptyState message="لا توجد نتائج بعد. أجرِ أول اختبار من تبويب الاختبارات أو المكتبة، وسأكون بجانبك." /> : periods.map((p) => (
+          {periods.length === 0 ? <EmptyState message="لا توجد نتائج بعد. أجرِ أول اختبار من تبويب الاختبارات أو المكتبة." /> : periods.map((p) => (
             <Card key={p.key}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Txt weight="800" size={17}>{p.label}</Txt>

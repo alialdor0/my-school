@@ -67,13 +67,13 @@ export default function Login() {
         {first ? (
           <Card>
             <Txt weight="700" style={{ marginBottom: 6 }}>كيف يساعدك التطبيق؟</Txt>
-            <Txt>تدرس كتب صفك، وتتدرّب على أسئلة تشبه الامتحان، وتتابع تقدمك، وتحصل على شرح كل إجابة.</Txt>
+            <Txt>كتب صفك، وأسئلة تشبه الامتحان، وشرح لكل إجابة.</Txt>
             <Txt weight="700" style={{ marginTop: 10, marginBottom: 6 }}>بياناتك عندك</Txt>
             <Txt>اسمك ونتائجك تبقى على هذا الجهاز فقط، ولا تُرسل إلى أي جهة. ولا تحتاج إلى حساب أو كلمة مرور.</Txt>
           </Card>
         ) : (
           <View>
-            <Txt color={theme.sub} style={{ marginBottom: 14 }}>اختر ملف الطالب للدخول، أو أضف ملفاً جديداً. الملفات محفوظة على هذا الجهاز فقط.</Txt>
+            <Txt color={theme.sub} style={{ marginBottom: 14 }}>اختر ملفك للدخول، أو أضف ملفاً جديداً.</Txt>
             {students.map((s) => {
               const locked = !!pins[userKey(s.user)];
               return (
@@ -111,7 +111,7 @@ export default function Login() {
             <Txt size={14} color={theme.sub} style={{ marginTop: 6 }}>{pinProblem && missing.length === 0 ? pinProblem : `أكمل: ${missing.join('، ')}.`}</Txt>
           </View>
         ) : null}
-        <Txt size={13} color={theme.sub} style={{ marginTop: 18 }}>إن كان الجهاز يستعمله أكثر من شخص، فاكتب رقماً سرياً لملفك، أو فعّل قفل التطبيق من الإعدادات.</Txt>
+        <Txt size={13} color={theme.sub} style={{ marginTop: 18 }}>الجهاز مشترك؟ اكتب رقماً سرياً لملفك.</Txt>
         <Chip label="سياسة الخصوصية وشروط الاستخدام" onPress={() => setView('privacy')} />
       </ScrollView>
     </SafeAreaView>

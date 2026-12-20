@@ -148,7 +148,7 @@ export default function Party({ onBack }) {
     <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
       <Back onPress={onBack} label="رجوع إلى الرئيسية" />
       <Txt size={28} weight="800" accessibilityRole="header">🎉 الاختبار الجماعي</Txt>
-      <BiboCharacter state="celebrate" message="تنافسوا بروح طيبة! لكل لاعب لونه وحيوانه، ولكل منكم دوره ونتيجته." size={56} layout="row" />
+      <BiboCharacter state="celebrate" message="لكل لاعب لونه وحيوانه ودوره ونتيجته." size={56} layout="row" />
       <Txt color={theme.sub} style={{ marginBottom: 8 }}>تناوبوا على الجهاز نفسه، دون إنترنت.</Txt>
       <H size={17}>👥 اللاعبون</H>
       {names.map((x, k) => (
@@ -181,7 +181,7 @@ export default function Party({ onBack }) {
         <Chip label="ترتيب مختلف لكل طالب" active={mix} onPress={() => setMix(true)} />
         <Chip label="الترتيب نفسه للجميع" active={!mix} onPress={() => setMix(false)} />
       </Row>
-      <Txt size={13} color={theme.sub}>الترتيب المختلف يمنع الطالب من تذكر أجوبة من سبقه بالترتيب. تُستعمل الأسئلة التي يصححها التطبيق تلقائياً فقط.</Txt>
+      <Txt size={13} color={theme.sub}>يختلف الترتيب لكل طالب حتى لا يتذكر أجوبة من سبقه، وتُستعمل الأسئلة المصححة تلقائياً فقط.</Txt>
       <Card style={{ marginTop: 8 }}><Txt weight="700">{pool.length ? `المتاح ${pool.length} سؤالاً. سيحصل كل لاعب من الـ ${names.length} على ${n} سؤالاً.` : 'لا توجد أسئلة بهذه الاختيارات.'}</Txt></Card>
       <Btn title="🚀 ابدأ الجولة" disabled={!pool.length} onPress={() => { setRound(1); begin(shuffle(pool).slice(0, n).map((h) => h.q)); }} />
     </ScrollView>

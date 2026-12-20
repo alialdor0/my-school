@@ -104,7 +104,7 @@ export default function Library({ onStart, target, onTargetDone }) {
           <Card><Txt size={34}>📝</Txt><Txt size={22} weight="800">الملخصات</Txt><Txt color={theme.sub} style={{ marginTop: 4 }}>ملخصات الأبواب مع تعريفات مهمة واختبار لكل باب.</Txt></Card>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="الملازم" onPress={() => setSection('guides')}>
-          <Card><Txt size={34}>📒</Txt><Txt size={22} weight="800">الملازم</Txt><Txt color={theme.sub} style={{ marginTop: 4 }}>ملزمة PDF لكل كتاب أو فصل دراسي: غلاف وفهرس، وخلاصة ذهبية، وأمثلة محلولة، وأهم الأسئلة بأجوبتها.</Txt></Card>
+          <Card><Txt size={34}>📒</Txt><Txt size={22} weight="800">الملازم</Txt><Txt color={theme.sub} style={{ marginTop: 4 }}>ملزمة مراجعة PDF لكل كتاب أو فصل دراسي.</Txt></Card>
         </Pressable>
       </ScrollView>
     );
@@ -154,7 +154,7 @@ export default function Library({ onStart, target, onTargetDone }) {
       <ScrollView contentContainerStyle={{ padding: 20 }}>
         <Back onPress={() => setSection(null)} label="رجوع إلى المكتبة" />
         <Txt size={26} weight="800" accessibilityRole="header" style={{ marginBottom: 12 }}>الملازم</Txt>
-        <Card><Txt color={theme.sub}>الملزمة ورقة مراجعة جاهزة للطباعة والمشاركة: غلاف وفهرس بالدروس وصفحاتها، ثم لكل درس خلاصته الذهبية وتعريفاته وأمثلته المحلولة وأخطاؤه الشائعة وأهم أسئلته بأجوبتها وتعليلها.</Txt></Card>
+        <Card><Txt color={theme.sub}>جاهزة للطباعة والمشاركة: فهرس بالدروس، ثم لكل درس خلاصته وأمثلته المحلولة وأهم أسئلته.</Txt></Card>
         {withBooks.length === 0 ? <EmptyState state="sleep" message="لا توجد ملازم لهذا الصف بعد." /> : withBooks.map((b) => {
           const col = styleOf(b.subject || b.title).color; const n = b.questions.filter((q) => q.inGuide).length;
           const sems = [1, 2].filter((s) => b.chapters.some((c) => c.semester === s));

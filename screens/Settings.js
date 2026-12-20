@@ -344,6 +344,12 @@ export default function Settings({ onChangeGrade, innerBack }) {
       <Txt size={13} color={theme.sub}>مع VoiceOver أو TalkBack يصمت بيبو إلا إن سمحت له هنا.</Txt>
     </Card>
   );
+  const B_danger = (
+    <Section icon="⚠️" title="حذف البيانات">
+      <Txt color={theme.sub}>يمسح كل ما عن هذا الطالب من الجهاز، ولا رجعة فيه. احفظ نسخة احتياطية أولاً.</Txt>
+      <Btn title="حذف كل بياناتي من هذا الجهاز" kind="danger" onPress={doDelete} />
+    </Section>
+  );
   const PAGES = [
     { key: 'profile', icon: '👤', title: 'الملف الشخصي والصف', sub: `${user.name}، ${info ? info.grade.name : ''}`, blocks: [B_profile, B_grade] },
     { key: 'display', icon: '🎨', title: 'العرض وإمكانية الوصول', sub: `${settings.darkMode ? 'ليلي' : 'نهاري'}${settings.highContrast ? '، تباين عالٍ' : ''}، الخط ${({ S: 'صغير', M: 'متوسط', L: 'كبير', XL: 'كبير جداً' })[settings.fontSize] || 'متوسط'}`, blocks: [B_display] },
@@ -354,7 +360,7 @@ export default function Settings({ onChangeGrade, innerBack }) {
     { key: 'security', icon: '🔒', title: 'الأمان والخصوصية', sub: `${settings.appPin ? 'قفل التطبيق مفعّل' : 'قفل التطبيق غير مفعّل'}، ${myPin ? 'ملفك محمي' : 'ملفك غير محمي'}`, blocks: [B_lock, B_studentLock] },
     { key: 'content', icon: '📦', title: 'المحتوى والعمل دون اتصال', sub: 'ما هو مضمَّن وجاهز دون إنترنت', blocks: [<ContentManager key="cm" />] },
     { key: 'privacy', icon: '📄', title: 'سياسة الخصوصية وشروط الاستخدام', sub: 'ما يحفظه التطبيق وما لا يرسله', blocks: [<PolicyText key="pt" />] },
-    { key: 'backup', icon: '💾', title: 'النسخ الاحتياطي', sub: `آخر نسخة: ${fmtWhen(settings.lastBackup)}`, blocks: [B_backup] },
+    { key: 'backup', icon: '💾', title: 'النسخ الاحتياطي والبيانات', sub: `آخر نسخة: ${fmtWhen(settings.lastBackup)}`, blocks: [B_backup, B_danger] },
   ];
   const cur = PAGES.find((p) => p.key === page);
 
@@ -372,8 +378,7 @@ export default function Settings({ onChangeGrade, innerBack }) {
           <View style={{ marginBottom: 12 }}><SaveStatus /></View>
           {PAGES.map((p) => <NavRow key={p.key} icon={p.icon} title={p.title} sub={p.sub} onPress={() => setPage(p.key)} />)}
           <Section icon="👋" title="ملف الطالب على هذا الجهاز">
-            <Btn title="تسجيل الخروج (بياناتي تبقى محفوظة)" kind="outline" onPress={logout} />
-            <Btn title="حذف بياناتي من هذا الجهاز" kind="outline" onPress={doDelete} />
+            <Btn title="تسجيل الخروج (بياناتي تبقى)" kind="outline" onPress={logout} />
           </Section>
           <Section icon="🛟" title="الدعم والإصدار">
             <Txt color={theme.sub}>{`إصدار التطبيق: ${APP_VERSION}`}</Txt>

@@ -17,6 +17,7 @@ import { BADGES } from '../utils/badges';
 import { openErrorIds } from '../utils/errors';
 import { itemsFor, nowAndNext, weekKey } from '../utils/schedule';
 import { visibleOrder } from '../utils/homeLayout';
+import FadeIn from '../components/FadeIn';
 import { showBiboHelper, showTopBar } from '../utils/chrome';
 import { levelOf } from '../utils/level';
 import { tipOfDay } from '../utils/tips';
@@ -368,7 +369,7 @@ export default function Home({ onChangeGrade }) {
         </Row>
       ) : null}
       <View style={{ flex: 1 }}>
-        {body}
+        <FadeIn key={`${tab}:${sub || ''}:${summary ? 's' : ''}`} distance={8} style={{ flex: 1 }}>{body}</FadeIn>
         <BiboHelper ctx={contextOf({ tab, sub, run, summary, pending })} hidden={!showBiboHelper({ sub, summary, run, pending })}
           onAction={(key) => { const [kind, id] = key.split(':'); if (kind === 'tab') go(id); else { setTab('home'); setSummary(null); setSub(id); } }} />
       </View>
@@ -377,9 +378,11 @@ export default function Home({ onChangeGrade }) {
           {TABS.map((t) => (
             <Pressable
               key={t.id} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: tab === t.id && !summary }}
-              onPress={() => go(t.id)} style={{ flex: 1, minHeight: 48, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderTopColor: tab === t.id ? theme.accent : 'transparent' }}>
-              <Txt size={18} style={{ textAlign: 'center' }}>{t.icon}</Txt>
-              <Txt size={12} weight={tab === t.id ? '800' : '500'} color={tab === t.id ? theme.primary : theme.sub} numberOfLines={1} adjustsFontSizeToFit style={{ textAlign: 'center' }}>{t.label}</Txt>
+              onPress={() => go(t.id)} style={({ pressed }) => ({ flex: 1, minHeight: 56, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+              <View style={{ alignItems: 'center', minWidth: 64, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 16, backgroundColor: tab === t.id && !summary ? `${theme.primary}22` : 'transparent' }}>
+                <Txt size={20} style={{ textAlign: 'center' }}>{t.icon}</Txt>
+                <Txt size={12} compact weight={tab === t.id ? '800' : '600'} color={tab === t.id ? theme.primary : theme.sub} numberOfLines={1} adjustsFontSizeToFit style={{ textAlign: 'center' }}>{t.label}</Txt>
+              </View>
             </Pressable>
           ))}
         </Row>

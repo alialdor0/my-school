@@ -106,7 +106,7 @@ export default function Adaptive({ onBack, onOpenChapter }) {
       <ScrollView contentContainerStyle={{ padding: 20 }}>
         <Back onPress={onBack} label="رجوع إلى الرئيسية" />
         <Txt size={26} weight="800" accessibilityRole="header">الاختبار المتكيف</Txt>
-        <Txt color={theme.sub} style={{ marginBottom: 8 }}>عشرة أسئلة تتغير صعوبتها بحسب أدائك: صعوبة أعلى بعد إجابتين صحيحتين متتاليتين، وأخف بعد خطأين متتاليين. الصعوبة بحسب نوع السؤال.</Txt>
+        <Txt color={theme.sub} style={{ marginBottom: 8 }}>عشرة أسئلة تتغير صعوبتها بحسب أدائك: أعلى بعد إجابتين صحيحتين متتاليتين، وأخف بعد خطأين متتاليين.</Txt>
         <H>اختر المادة</H>
         {idx.subjects.map((s) => (
           <Card key={s}>
