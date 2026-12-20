@@ -9,7 +9,7 @@ import { appendEvents, makeEvent } from '../utils/learningEvents';
 import { lookupQ } from '../utils/qindex';
 import { relatedIdea } from '../utils/explain';
 import { callName, callTag } from '../utils/addressee';
-import { styleOf } from '../data/subjectStyle';
+import { subjectEmoji } from '../utils/subjectStyle';
 import { CONF, CONF_KEYS, compactConfidence, confNote, summarizeConfidence } from '../utils/confidence';
 import { addTo, todayKey } from '../utils/activity';
 import { fail, success, successCombo } from '../utils/feedback';
@@ -203,7 +203,7 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
           <Pressable accessibilityRole="button" accessibilityLabel="خروج من الاختبار" onPress={confirmExit} style={{ minWidth: 48, minHeight: 44, justifyContent: 'center' }}><Txt color={theme.danger} weight="700">✕ خروج</Txt></Pressable>
           <View accessible accessibilityRole="header" accessibilityLabel={`${nm ? `${nm}، ` : ''}${exam.subject ? `${exam.subject}، ` : ''}سؤال ${idx + 1} من ${qs.length}`} style={{ alignItems: 'center' }}>
             <Txt weight="800" size={17}>{`سؤال ${idx + 1} من ${qs.length}`}</Txt>
-            {nm || exam.subject ? <Txt size={12} color={theme.sub}>{`${nm ? `تمرين ${nm}` : ''}${nm && exam.subject ? ' • ' : ''}${exam.subject ? `${exam.subject === 'تدريب مختلط' ? '🔀' : styleOf(exam.subject).icon} ${exam.subject}` : ''}`}</Txt> : null}
+            {nm || exam.subject ? <Txt size={12} color={theme.sub}>{`${nm ? `تمرين ${nm}` : ''}${nm && exam.subject ? ' • ' : ''}${exam.subject ? `${subjectEmoji(exam.subject)} ${exam.subject}` : ''}`}</Txt> : null}
           </View>
           {timed ? (settings.hideTimer
             ? <Pressable accessibilityRole="button" accessibilityLabel="أظهر المؤقت" onPress={() => updateSettings({ hideTimer: false })} style={{ minHeight: 44, justifyContent: 'center' }}><Txt color={theme.sub}>⏱ مخفي</Txt></Pressable>

@@ -34,7 +34,7 @@ function ExamRow({ ex, last, onPress, theme }) {
         <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <View style={{ flex: 1 }}>
             <Txt size={17} weight="700">{ex.title}</Txt>
-            <Txt size={13} color={theme.sub} style={{ marginTop: 2 }}>{`${ex.kind === 'semester' ? 'اختبار شامل للفصل' : 'اختبار صفحات'}، ${ex.questions.length} أسئلة`}</Txt>
+            <Txt size={13} color={theme.sub} style={{ marginTop: 2 }}>{ex.kind === 'monthly' ? `امتحان شهري، ${ex.durationMinutes} دقيقة، ${ex.questions.length} سؤالاً، ${ex.totalMarks} درجة` : `${ex.kind === 'semester' ? 'اختبار شامل للفصل' : 'اختبار صفحات'}، ${ex.questions.length} أسئلة`}</Txt>
           </View>
           <View style={{ alignItems: 'center', marginRight: 10, minWidth: 72 }}>
             <Txt size={20} color={last ? (last.percent >= 60 ? theme.primary : theme.danger) : theme.sub} style={{ textAlign: 'center' }}>{mark}</Txt>
@@ -116,7 +116,8 @@ export default function Exams({ onStart, onOpenSub, subject: subjectProp, setSub
     };
     const list = all.filter(pass);
     const semesters = list.filter((e) => e.kind === 'semester');
-    const books = [...new Set(list.filter((e) => e.kind !== 'semester').map((e) => e.bookTitle || ''))];
+  const monthly = list.filter((e) => e.kind === 'monthly');
+  const books = [...new Set(list.filter((e) => e.kind !== 'semester' && e.kind !== 'monthly').map((e) => e.bookTitle || ''))];
     const done = all.filter((e) => lastOf(e)).length; const st = styleOf(subject);
     return (
       <ScrollView contentContainerStyle={{ padding: 20 }}>
@@ -135,9 +136,10 @@ export default function Exams({ onStart, onOpenSub, subject: subjectProp, setSub
           </Row>
         </Collapsible>
         {list.length === 0 ? <Empty icon="🔍" text="لا توجد اختبارات بهذه التصفية" /> : null}
-        {semesters.length ? <Section icon="🏁" title="اختبارات شاملة">{semesters.map((ex) => <ExamRow key={ex.id} ex={ex} last={lastOf(ex)} theme={theme} onPress={() => onStart(ex)} />)}</Section> : null}
+        {monthly.length ? <Section icon="🗓️" title="الامتحانات الشهرية">{monthly.map((ex) => <ExamRow key={ex.id} ex={ex} last={lastOf(ex)} theme={theme} onPress={() => onStart(ex)} />)}</Section> : null}
+      {semesters.length ? <Section icon="🏁" title="اختبارات شاملة">{semesters.map((ex) => <ExamRow key={ex.id} ex={ex} last={lastOf(ex)} theme={theme} onPress={() => onStart(ex)} />)}</Section> : null}
         {books.map((b, i) => {
-          const rows = list.filter((e) => e.kind !== 'semester' && (e.bookTitle || '') === b);
+          const rows = list.filter((e) => e.kind !== 'semester' && e.kind !== 'monthly' && (e.bookTitle || '') === b);
           const isOpen = openBooks[b] !== undefined ? openBooks[b] : i === 0;
           return (
             <Collapsible key={b || 'x'} title={b ? `اختبارات الأبواب: ${b}` : 'اختبارات الأبواب'} sub={`${rows.filter((e) => lastOf(e)).length} من ${rows.length} أنجزتها`} open={isOpen} onToggle={() => setOpenBooks({ ...openBooks, [b]: !isOpen })}>
