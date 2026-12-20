@@ -18,11 +18,13 @@ import { openErrorIds } from '../utils/errors';
 import { itemsFor, nowAndNext, weekKey } from '../utils/schedule';
 import { visibleOrder } from '../utils/homeLayout';
 import FadeIn from '../components/FadeIn';
+import { PracticeEntry, QuickActions } from '../components/HomeTools';
+import Practice from './Practice';
 import { showBiboHelper, showTopBar } from '../utils/chrome';
 import { levelOf } from '../utils/level';
 import { tipOfDay } from '../utils/tips';
 import { remainingText, statusOf, styleOf, titleText } from '../data/subjectStyle';
-import { ActionGrid, Bar, Btn, Card, Chip, Collapsible, H, Row, Tile, Txt, readableOn } from '../components/UI';
+import { Bar, Btn, Card, Chip, Collapsible, H, Row, Txt, readableOn } from '../components/UI';
 import BiboCharacter from '../components/BiboCharacter';
 import { biboStateForHome, isLate } from '../utils/biboState';
 import { playBiboSound } from '../utils/biboSound';
@@ -70,6 +72,7 @@ export default function Home({ onChangeGrade }) {
   const { theme, user, gradeId, gems, progress, settings, updateProgress, patchGrade, grantBadges, inv, updateSettings } = useApp();
   const [profileIntent, setProfileIntent] = useState(null);
   const [tab, setTab] = useState('home');
+  const [hub, setHub] = useState(false); // فُتحت الشاشة الفرعية من «تدرّب»؟ فيعود إليها زر الرجوع
   const [sub, setSub] = useState(null); // homework | schedule | errors | focus | custom | rescue | knowledge | adaptive | party
   const [run, setRun] = useState(null); // الاختبار الجاري
   const [summary, setSummary] = useState(null); // { bookId, chapterId }
@@ -97,11 +100,11 @@ export default function Home({ onChangeGrade }) {
   useEffect(() => {
     const h = BackHandler.addEventListener('hardwareBackPress', () => {
       if (summary) { setSummary(null); return true; }
-      if (sub) { setSub(null); return true; }
+      if (sub) { back(); return true; }
       return false;
     });
     return () => h.remove();
-  }, [sub, summary]);
+  }, [sub, summary, hub]);
 
   const o = useMemo(() => overview(gradeId, gp), [gradeId, gp.results, gp.errors, gp.doneChapters, gp.activity, gp.sessions, gp.notes, gp.reads, gp.subjTime]);
   const ident = identityOf(o);
@@ -131,7 +134,7 @@ export default function Home({ onChangeGrade }) {
   const recent = (gp.recent || []).slice(0, 3);
   const openErrors = openErrorIds(gp.errors).length;
 
-  const go = (id) => { setSub(null); setSummary(null); setTab(id); };
+  const go = (id) => { setHub(false); setSub(null); setSummary(null); setTab(id); };
   const launch = (ex, mode) => {
     if (mode === 'nowrite') { const nx = withoutWriting(ex, GATED); setRun(nx.questions.length ? nx : ex); return; }
     setRun(ex);
@@ -172,8 +175,9 @@ export default function Home({ onChangeGrade }) {
     else if (a.type === 'quiz') start(examFromIds(gradeId, a.ids, 'مجموعة أسئلة قصيرة'));
     else go('library');
   };
-  const back = () => setSub(null);
-  const toProfile = (what) => { setRun(null); setPending(null); setSummary(null); setSub(null); setProfileIntent(what); setTab('profile'); };
+  const back = () => { if (hub) { setHub(false); setSub('practice'); } else setSub(null); };
+  const openFromHub = (k) => { setHub(true); setSub(k); };
+  const toProfile = (what) => { setRun(null); setPending(null); setSummary(null); setHub(false); setSub(null); setProfileIntent(what); setTab('profile'); };
   const isOpen = (k) => (settings.homeOpen && k in settings.homeOpen ? !!settings.homeOpen[k] : k !== 'tools');
   const toggleOpen = (k) => updateSettings({ homeOpen: { ...(settings.homeOpen || {}), [k]: !isOpen(k) } });
   const cover = equippedValue(inv, 'cover', theme.primary);
@@ -185,6 +189,7 @@ export default function Home({ onChangeGrade }) {
   if (pending) body = <ModePick exam={pending} onBack={() => setPending(null)} onChoose={(m) => { const ex = pending; setPending(null); launch(ex, m); }} />;
   else if (run) body = <ExamRun key={run.id} exam={run} onExit={() => setRun(null)} onOpenChapter={openChapter} onOpenPage={openPage} onOpenRescue={() => { setRun(null); setTab('home'); setSub('rescue'); }} onOpenErrors={() => { setRun(null); setTab('home'); setSub('errors'); }} onOpenLesson={openLesson} />;
   else if (summary) body = <SummaryView key={`${summary.bookId}:${summary.chapterId}:${summary.lesson ? 'l' : 's'}`} bookId={summary.bookId} chapterId={summary.chapterId} startInLesson={!!summary.lesson} onBack={() => setSummary(null)} onStart={start} />;
+  else if (tab === 'home' && sub === 'practice') body = <Practice onBack={back} onOpen={openFromHub} openErrors={openErrors} rescue={gp.rescue} />;
   else if (tab === 'home' && sub === 'homework') body = <Homework onBack={back} remStatus={remStatus} />;
   else if (tab === 'home' && sub === 'schedule') body = <Schedule onBack={back} onGoHomework={() => setSub('homework')} />;
   else if (tab === 'home' && sub === 'lessons') body = <Lessons onBack={back} onOpenLesson={openLesson} />;
@@ -205,13 +210,10 @@ export default function Home({ onChangeGrade }) {
   else {
     const SEC = {
       quick: (
-      <ActionGrid key="quick" items={[
-        { icon: '🔁', label: 'أخطائي', hint: openErrors ? `${openErrors} تنتظر مراجعتك` : 'لا أخطاء الآن', primary: openErrors > 0, onPress: () => setSub('errors') },
-        { icon: '📝', label: 'الواجبات', hint: lateN ? `${lateN} متأخرة` : (upcoming.length ? `${upcoming.length} قادمة` : 'لا واجبات'), onPress: () => setSub('homework') },
-        { icon: '🗓️', label: 'جدولي', hint: live.next ? `القادمة: ${live.next.subject}` : 'حصص اليوم', onPress: () => setSub('schedule') },
-        { icon: '🧰', label: 'المزيد', hint: 'كل الأدوات والأقسام', onPress: () => updateSettings({ simpleHome: false }) },
-      ]} />
+      <QuickActions key="quick" openErrors={openErrors} lateN={lateN} upcomingCount={upcoming.length} nextSubject={live.next ? live.next.subject : null}
+        setSub={setSub} onMore={() => updateSettings({ simpleHome: false })} />
     ),
+
     goal: (
         <Card key="goal">
           <Txt size={19} weight="800">إنجازي اليوم</Txt>
@@ -308,19 +310,7 @@ export default function Home({ onChangeGrade }) {
         </Pressable>
       ),
       tools: (
-        <Collapsible key="tools" title="أدوات التعلم" icon="🧰" sub="تدرّب، وتعرّف على مستواك" open={isOpen('tools')} onToggle={() => toggleOpen('tools')}>
-          <Txt size={14} weight="800" color={theme.sub} accessibilityRole="header" style={{ marginBottom: 4 }}>تدرّب</Txt>
-          <Tile icon="🔁" title="مركز مراجعة الأخطاء" sub={openErrors ? `${openErrors} أسئلة تنتظر مراجعتك` : 'لا أخطاء مفتوحة الآن'} onPress={() => setSub('errors')} />
-          <Tile icon="🧩" title="اختبار مخصص" sub="اختر المادة والأبواب والعدد والصعوبة" onPress={() => setSub('custom')} />
-          <Tile icon="📈" title="الاختبار المتكيف" sub="تتغير صعوبته بحسب أدائك" onPress={() => setSub('adaptive')} />
-          <Tile icon="👥" title="الاختبار الجماعي" sub="أكثر من طالب على جهاز واحد" onPress={() => setSub('party')} />
-          {gp.rescue ? <Tile icon="🛟" title="مسار تحسين الدرجة" sub={`${gp.rescue.subject}: ${(gp.rescue.steps || []).filter(Boolean).length} من 3 خطوات`} onPress={() => setSub('rescue')} /> : null}
-          <Txt size={14} weight="800" color={theme.sub} accessibilityRole="header" style={{ marginTop: 8, marginBottom: 4 }}>اعرف مستواك ونظّم وقتك</Txt>
-          <Tile icon="🧭" title="خريطة الجاهزية" sub="أين تقف في كل باب ومادة" onPress={() => setSub('readiness')} />
-          <Tile icon="🗺️" title="خريطة المعرفة" sub="كيف ترتبط دروسك ببعضها" onPress={() => setSub('knowledge')} />
-          <Tile icon="⏱️" title="جلسة التركيز" sub="مؤقت مذاكرة بهدف وملخص" onPress={() => setSub('focus')} />
-          <Tile icon="🔬" title="مختبر البيت" sub="أنشطة عملية بأدوات منزلية" onPress={() => setSub('missions')} />
-        </Collapsible>
+        <PracticeEntry key="tools" openErrors={openErrors} onOpen={() => setSub('practice')} />
       ),
     };
     body = (

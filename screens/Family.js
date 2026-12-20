@@ -6,13 +6,13 @@ import { sha256, toB64, utf8 } from '../utils/crypto';
 import { dayLevel, dayOf, fmtDuration, goalOf, sumDays, todayKey } from '../utils/activity';
 import { daysUntil, dueLabel } from '../utils/dates';
 import { identityOf, overview } from '../utils/stats';
+import { checkPin, makePin } from '../utils/pin';
 import { Back, Btn, Card, Field, H, Txt } from '../components/UI';
 import Oral from './Oral';
 import ParentBrief from '../components/ParentBrief';
 import ShareProgress from './ShareProgress';
 import ImportProgress from './ImportProgress';
 
-const hashPin = (pin) => toB64(sha256(utf8(`e-school-pin:${pin}`)));
 
 export default function Family({ onBack }) {
   const { theme, user, gradeId, progress, settings, updateSettings } = useApp();
@@ -31,7 +31,7 @@ export default function Family({ onBack }) {
         <Card><Txt color={theme.sub}>اختر رقماً سرياً من أربعة أرقام لولي الأمر أو المعلم ليفتح ملخص نشاط الطالب. هذا قفل بسيط وليس تشفيراً.</Txt></Card>
         <Field label="الرقم السري (4 أرقام)" value={pin} onChangeText={setPin} keyboardType="number-pad" secureTextEntry maxLength={4} />
         <Field label="أعد كتابة الرقم" value={pin2} onChangeText={setPin2} keyboardType="number-pad" secureTextEntry maxLength={4} />
-        <Btn title="حفظ الرقم السري" disabled={!valid || pin !== pin2} onPress={() => { updateSettings({ parentPin: hashPin(pin) }); setPin(''); setPin2(''); setOpen(true); }} />
+        <Btn title="حفظ الرقم السري" disabled={!valid || pin !== pin2} onPress={() => { updateSettings({ parentPin: makePin('pin', pin) }); setPin(''); setPin2(''); setOpen(true); }} />
         {valid && pin2.length === 4 && pin !== pin2 ? <Txt color={theme.danger}>الرقمان غير متطابقين.</Txt> : null}
       </ScrollView>
     );
@@ -42,7 +42,7 @@ export default function Family({ onBack }) {
         <Back onPress={onBack} label="رجوع إلى ملفي" />
         <Txt size={26} weight="800" accessibilityRole="header">المتابعة الأسرية</Txt>
         <Field label="الرقم السري" value={pin} onChangeText={setPin} keyboardType="number-pad" secureTextEntry maxLength={4} />
-        <Btn title="فتح" disabled={!valid} onPress={() => { if (hashPin(pin) === settings.parentPin) { setOpen(true); setPin(''); } else { Alert.alert('رقم خاطئ', 'تحقق من الرقم السري وأعد المحاولة.'); setPin(''); } }} />
+        <Btn title="فتح" disabled={!valid} onPress={() => { const chk = checkPin('pin', pin, settings.parentPin); if (chk.ok) { if (chk.upgrade) updateSettings({ parentPin: chk.upgrade }); setOpen(true); setPin(''); } else { Alert.alert('رقم خاطئ', 'تحقق من الرقم السري وأعد المحاولة.'); setPin(''); } }} />
       </ScrollView>
     );
   }

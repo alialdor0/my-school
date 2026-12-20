@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { SECTIONS } from '../data/stages';
 import { userKey } from '../utils/profiles';
-import { clearPinFor, setPinFor, studentPinHash } from '../utils/pin';
+import { checkPin, clearPinFor, makePin, setPinFor } from '../utils/pin';
 import { missingFields, newPinProblem } from '../utils/loginForm';
 import { Btn, Card, Chip, Field, H, Row, Txt } from '../components/UI';
 import PinPrompt from '../components/PinPrompt';
@@ -30,7 +30,7 @@ export default function Login() {
   const enter = (user) => { if (pins[userKey(user)]) setGate({ user }); else login(user); };
   const submit = () => {
     if (existing) { enter(typed); return; }
-    if (pinNew) updateSettings({ studentPins: setPinFor(pins, userKey(typed), studentPinHash(pinNew)) });
+    if (pinNew) updateSettings({ studentPins: setPinFor(pins, userKey(typed), makePin('student', pinNew)) });
     login(typed);
   };
   const confirmDelete = (s) => Alert.alert('حذف البيانات', `هل تريد حذف كل بيانات ${s.user.name} من هذا الجهاز؟ لا يمكن التراجع.`, [
@@ -47,7 +47,7 @@ export default function Login() {
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
         <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           <PinPrompt title={`ملف ${gate.user.name}`} hint="هذا الملف محمي برقم سري. اكتب الرقم للدخول."
-            failKey={`eschool.pinFails.s.${key}`} verify={(p) => studentPinHash(p) === pins[key]}
+            failKey={`eschool.pinFails.s.${key}`} verify={(p) => { const chk = checkPin('student', p, pins[key]); if (chk.ok && chk.upgrade) updateSettings({ studentPins: setPinFor(pins, key, chk.upgrade) }); return chk.ok; }}
             onSuccess={() => { setGate(null); login(gate.user); }} onCancel={() => setGate(null)}
             onForgot={mine ? () => Alert.alert('نسيت الرقم', 'لا يمكن استرجاع الرقم السري. يمكنك حذف هذا الملف نهائياً والبدء من جديد، فتفقد بياناته إلا إن كانت لديك نسخة احتياطية.', [
               { text: 'إلغاء', style: 'cancel' },

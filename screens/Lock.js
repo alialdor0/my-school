@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
-import { FREE_TRIES, lockRemainingMs, nextFail, pinHash } from '../utils/pin';
+import { FREE_TRIES, checkPin, lockRemainingMs, nextFail } from '../utils/pin';
 import { loadJSON, saveJSON } from '../utils/storage';
 import { Btn, Card, Field, Txt } from '../components/UI';
 import BiboCharacter from '../components/BiboCharacter';
@@ -11,7 +11,7 @@ const KEY = 'eschool.pinFails';
 
 // قفل التطبيق برقم سري من أربعة أرقام، مع تعليق مؤقت بعد المحاولات الخاطئة المتكررة.
 export default function Lock({ onUnlock }) {
-  const { theme, settings } = useApp();
+  const { theme, settings, updateSettings } = useApp();
   const [pin, setPin] = useState('');
   const [st, setSt] = useState(null);     // { n, until }
   const [ready, setReady] = useState(false);
@@ -31,7 +31,8 @@ export default function Lock({ onUnlock }) {
   const go = () => {
     const t = Date.now();
     if (lockRemainingMs(st, t) > 0) return;
-    if (pinHash('app', pin) === settings.appPin) { setPin(''); saveJSON(KEY, { n: 0, until: 0 }); onUnlock(); return; }
+    const chk = checkPin('app', pin, settings.appPin);
+    if (chk.ok) { if (chk.upgrade) updateSettings({ appPin: chk.upgrade }); setPin(''); saveJSON(KEY, { n: 0, until: 0 }); onUnlock(); return; }
     const nx = nextFail(st, t); setSt(nx); setNow(t); setPin(''); saveJSON(KEY, nx);
     const wait = lockRemainingMs(nx, t);
     Alert.alert('رقم خاطئ', wait > 0 ? `تعذّر الفتح مؤقتاً. حاول بعد ${msg(wait)}.` : `تحقق من الرقم السري وأعد المحاولة. المحاولات المتبقية قبل التعليق المؤقت: ${Math.max(0, FREE_TRIES - nx.n)}.`);

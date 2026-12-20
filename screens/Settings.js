@@ -6,7 +6,7 @@ import { SECTIONS, findGrade } from '../data/stages';
 import { addSnapshot, deleteSnapshot, fmtWhen, listSnapshots, makeBackupText, parseBackup, previewOf, readBackupText } from '../utils/backup';
 import { testSound } from '../utils/feedback';
 import { DEFAULT_ORDER, fullOrder, labelOf } from '../utils/homeLayout';
-import { clearPinFor, movePinFor, pinHash, setPinFor, studentPinHash } from '../utils/pin';
+import { checkPin, clearPinFor, makePin, movePinFor, setPinFor } from '../utils/pin';
 import { userKey } from '../utils/profiles';
 import PolicyText from '../components/PolicyText';
 import { SUPPORT_EMAIL, supportMailto, supportReport } from '../utils/support';
@@ -178,14 +178,14 @@ export default function Settings({ onChangeGrade, innerBack }) {
           <View>
             <Txt color={theme.primary} weight="700">القفل مفعّل. يُطلب الرقم عند فتح التطبيق وبعد غيابه دقيقتين.</Txt>
             <Field label="اكتب الرقم الحالي لإلغاء القفل" value={pinOld} onChangeText={setPinOld} keyboardType="number-pad" secureTextEntry maxLength={4} />
-            <Btn title="إلغاء القفل" kind="outline" disabled={pinOld.length !== 4} onPress={() => { if (pinHash('app', pinOld) === settings.appPin) { updateSettings({ appPin: '' }); setPinOld(''); } else Alert.alert('رقم خاطئ', 'تحقق من الرقم وأعد المحاولة.'); }} />
+            <Btn title="إلغاء القفل" kind="outline" disabled={pinOld.length !== 4} onPress={() => { if (checkPin('app', pinOld, settings.appPin).ok) { updateSettings({ appPin: '' }); setPinOld(''); } else Alert.alert('رقم خاطئ', 'تحقق من الرقم وأعد المحاولة.'); }} />
           </View>
         ) : (
           <View>
             <Txt color={theme.sub}>رقم من 4 أرقام يقفل التطبيق. لا يُسترجع إن نُسي، فاحفظ نسخة احتياطية.</Txt>
             <Field label="الرقم السري" value={pin1} onChangeText={setPin1} keyboardType="number-pad" secureTextEntry maxLength={4} />
             <Field label="أعد كتابة الرقم" value={pin2} onChangeText={setPin2} keyboardType="number-pad" secureTextEntry maxLength={4} />
-            <Btn title="تفعيل القفل" disabled={!/^\d{4}$/.test(pin1) || pin1 !== pin2} onPress={() => { updateSettings({ appPin: pinHash('app', pin1) }); setPin1(''); setPin2(''); }} />
+            <Btn title="تفعيل القفل" disabled={!/^\d{4}$/.test(pin1) || pin1 !== pin2} onPress={() => { updateSettings({ appPin: makePin('app', pin1) }); setPin1(''); setPin2(''); }} />
           </View>
         )}
       </Card>
@@ -199,14 +199,14 @@ export default function Settings({ onChangeGrade, innerBack }) {
           <View>
             <Txt color={theme.primary} weight="700">ملفك محمي. يُطلب الرقم عند الدخول إلى ملفك من شاشة الدخول.</Txt>
             <Field label="اكتب الرقم الحالي لإلغاء الحماية" value={spOld} onChangeText={setSpOld} keyboardType="number-pad" secureTextEntry maxLength={4} />
-            <Btn title="إلغاء حماية ملفي" kind="outline" disabled={spOld.length !== 4} onPress={() => { if (studentPinHash(spOld) === myPin) { updateSettings({ studentPins: clearPinFor(settings.studentPins, myKey) }); setSpOld(''); } else Alert.alert('رقم خاطئ', 'تحقق من الرقم وأعد المحاولة.'); }} />
+            <Btn title="إلغاء حماية ملفي" kind="outline" disabled={spOld.length !== 4} onPress={() => { if (checkPin('student', spOld, myPin).ok) { updateSettings({ studentPins: clearPinFor(settings.studentPins, myKey) }); setSpOld(''); } else Alert.alert('رقم خاطئ', 'تحقق من الرقم وأعد المحاولة.'); }} />
           </View>
         ) : (
           <View>
             <Txt color={theme.sub}>رقم من 4 أرقام يحمي ملفك على هذا الجهاز. لا يُسترجع إن نُسي، فاحفظ نسخة احتياطية.</Txt>
             <Field label="الرقم السري للملف" value={sp1} onChangeText={setSp1} keyboardType="number-pad" secureTextEntry maxLength={4} />
             <Field label="أعد كتابة الرقم" value={sp2} onChangeText={setSp2} keyboardType="number-pad" secureTextEntry maxLength={4} />
-            <Btn title="حماية ملفي" disabled={!/^\d{4}$/.test(sp1) || sp1 !== sp2} onPress={() => { updateSettings({ studentPins: setPinFor(settings.studentPins, myKey, studentPinHash(sp1)) }); setSp1(''); setSp2(''); }} />
+            <Btn title="حماية ملفي" disabled={!/^\d{4}$/.test(sp1) || sp1 !== sp2} onPress={() => { updateSettings({ studentPins: setPinFor(settings.studentPins, myKey, makePin('student', sp1)) }); setSp1(''); setSp2(''); }} />
           </View>
         )}
       </Card>
