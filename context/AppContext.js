@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { loadJSON, saveJSONStrict } from '../utils/storage';
+import { loadJSON, storageAdapter } from '../utils/storage';
+import { createCache, loadSharded, saveSharded } from '../utils/shardedStore';
 import { createPersistQueue } from '../utils/persistQueue';
 import { useSettingsCtx } from './SettingsContext';
 import { pickTheme, FONT_SCALES } from '../theme';
@@ -11,7 +12,6 @@ import { addTo, todayKey } from '../utils/activity';
 import { appendEvents, makeEvent } from '../utils/learningEvents';
 import { STORE_ITEMS } from '../data/store';
 
-const KEY = 'school:state:v2';
 const OLD_KEY = 'school:state:v1';
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -23,15 +23,17 @@ export function AppProvider({ children }) {
   const [hydrated, setHydrated] = useState(false);
   const [storageStatus, setStorageStatus] = useState({ state: 'idle', lastSavedAt: null, error: null });
   const [storageChars, setStorageChars] = useState(0);
+  const cache = useRef(createCache()); // ما كُتب فعلاً لكل طالب، فلا يُعاد كتابة إلا ما تغيّر
   const queue = useRef(null);
-  if (!queue.current) queue.current = createPersistQueue({ write: async (v) => { const n = await saveJSONStrict(KEY, v); setStorageChars(n || 0); }, onStatus: setStorageStatus });
+  // كل طالب في مفتاح مستقل (utils/shardedStore.js)؛ نراقب حجم أكبر طالب لأنه هو ما يهدد حد القراءة.
+  if (!queue.current) queue.current = createPersistQueue({ write: async (v) => { const m = await saveSharded(storageAdapter, v, cache.current); setStorageChars(m.maxChars || 0); }, onStatus: setStorageStatus });
   const live = useRef(state); live.current = state;
 
   useEffect(() => {
     (async () => {
-      const v2 = await loadJSON(KEY, null);
-      const v1 = v2 ? null : await loadJSON(OLD_KEY, null);
-      setState(hydrate(v2, v1));
+      const { raw } = await loadSharded(storageAdapter, cache.current);
+      const v1 = raw ? null : await loadJSON(OLD_KEY, null);
+      setState(hydrate(raw, v1));
       setHydrated(true);
     })();
   }, []);
