@@ -5,7 +5,9 @@ export const VERIFIED = { state: 'verified', label: 'محتوى متحقق من�
 export const PARTIAL = { state: 'partial', label: 'نسخة تجريبية غير مكتملة', note: 'أسئلة هذا الصف نماذج لعرض الشكل وليست من منهجه، وستُستبدل بأسئلة كتبه. لا تعتمد عليها في دراستك.' };
 
 // الصفوف المتحقق منها صراحة. غيرها يُحدَّد بحسب وجود كتب فعلية أو نماذج تجريبية.
-export const CONTENT_STATUS = { m2: VERIFIED };
+// الأول والثالث المتوسط: العربي فقط وما زال مسودة.
+export const DRAFT_ARABIC = { state: 'partial', label: 'العربي فقط، مسودة قيد المراجعة', note: 'المتوفر لهذا الصف مادة اللغة العربية فقط، ولم تُراجع بعد. راجع الإجابات مع كتابك ومدرسك.' };
+export const CONTENT_STATUS = { m1: DRAFT_ARABIC, m2: VERIFIED, m3: DRAFT_ARABIC };
 
 export function contentStatusOf(gradeId) {
   if (CONTENT_STATUS[gradeId]) return CONTENT_STATUS[gradeId];
