@@ -42,11 +42,9 @@ test('تعبئة الإجابة تُكمل السؤال وتمنح نصف الد
   assert.equal(gradeQuestion(q, a), 0.5);
 });
 
-test('صح وخطأ مع التصحيح: الخصم على نصف التصحيح فقط', () => {
+test('صح أم خطأ: الدرجة على الحكم وحده', () => {
   const t = { id: 't1', type: 'tfx', text: 'عبارة', answer: false, fix: 'الصواب هنا' };
-  const a = { v: false, shown: true, orig: 'أ ب', text: 'الصواب هنا', rate: 1, filled: true };
-  assert.equal(gradeQuestion(t, a), 0.75);
-  assert.equal(isComplete(t, { v: false, filled: true, shown: true, rate: 1, text: 'الصواب هنا', orig: 'الصواب هنا' }), true);
+  assert.equal(gradeQuestion(t, { v: false }), 1);
 });
 
 test('ملخص الاستعانة في الاختبار', () => {

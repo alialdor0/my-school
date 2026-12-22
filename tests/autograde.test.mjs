@@ -65,13 +65,12 @@ test('الاكتمال والدرجة: يكتمل السؤال بعد «أرسل
   assert.equal(isComplete(free, { text: 'كلمة واحدة' }), false);                            // الحرة بتقييمها الذاتي كما كانت
 });
 
-test('صح وخطأ مع التصحيح: نصف الدرجة للحكم والنصف للتصحيح التلقائي', () => {
+test('صح أم خطأ: يكفي الحكم ولا يُطلب التصحيح', () => {
   const t = { id: 't1', type: 'tfx', text: 'ع', answer: false, fix: MODEL };
-  assert.equal(isComplete(t, { v: false, text: MODEL }), false);
-  const sent = { v: false, text: MODEL, submitted: true, shown: true, orig: MODEL, rate: 1 };
-  assert.equal(isComplete(t, sent), true); assert.equal(gradeQuestion(t, sent), 1);
-  assert.equal(gradeQuestion(t, { ...sent, rate: 0 }), 0.5);
-  assert.equal(isComplete({ ...t, answer: true }, { v: true }), true);
+  assert.equal(gradeQuestion(t, { v: false }), 1);
+  assert.equal(gradeQuestion(t, { v: true }), 0);
+  assert.equal(isComplete(t, { v: false }), true);
+  assert.equal(isComplete(t, {}), false);
 });
 
 test('تلميحات الأرقام متدرجة ولا تكتب الرقم', () => {

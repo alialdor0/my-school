@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeQuestion, gradeExam, isComplete, correctText } from '../utils/exam.js';
+import { gradeQuestion, gradeExam, isComplete, correctText, isFixed, withFixed } from '../utils/exam.js';
 import { copyAccuracy, isLatin } from '../utils/arabic.js';
 import { OFFICIAL_KINDS, isOfficialExam, isOfficialKind, countsInAverage } from '../utils/examPolicy.js';
 
@@ -59,12 +59,21 @@ test('السؤال الكتابي self: يُصحَّح تلقائياً عند �
   assert.ok(copyAccuracy(q.model, q.model) === 1);
 });
 
-test('tfx: نصف الدرجة للحكم الصحيح على العبارة الخاطئة ونصف للتصحيح', () => {
+test('tfx: الحكم وحده يأخذ الدرجة', () => {
   const q = { type: 'tfx', answer: false, fix: 'الصواب' };
-  assert.equal(gradeQuestion(q, { v: false, shown: true, rate: 1 }), 1);
-  assert.equal(gradeQuestion(q, { v: false, shown: true, rate: 0 }), 0.5);
+  assert.equal(gradeQuestion(q, { v: false }), 1);
   assert.equal(gradeQuestion(q, { v: true }), 0);
   assert.equal(gradeQuestion({ type: 'tfx', answer: true, fix: '' }, { v: true }), 1);
+});
+
+test('السؤال المستبعد يأخذ درجته كاملة، والتصحيح بعد النتيجة يعيد الحساب', () => {
+  const q1 = { id: 'a', type: 'tf', answer: true, points: 2 }; const q2 = { id: 'b', type: 'tf', answer: true, points: 2 };
+  const r = gradeExam({ questions: [q1, q2] }, { a: false, b: false, __excl: { a: true } });
+  assert.equal(r.percent, 50);
+  assert.equal(r.details[0].excluded, true);
+  assert.equal(isFixed(q2, false), false);
+  assert.equal(isFixed(q2, true), true);
+  assert.equal(withFixed(r, ['b']).percent, 100);
 });
 
 test('pick: تُحسب أفضل (ن) إجابات فقط', () => {
@@ -95,7 +104,7 @@ test('الاختبار الشفهي: تقييم ولي الأمر يحدد ال�
 test('correctText يعرض الإجابة الصحيحة لكل نوع', () => {
   assert.equal(correctText({ type: 'tf', answer: true }), 'صح');
   assert.equal(correctText({ type: 'mcq', options: ['a', 'b'], answer: 1 }), 'b');
-  assert.match(correctText({ type: 'tfx', answer: false, fix: 'ص' }), /ص/);
+  assert.equal(correctText({ type: 'tfx', answer: false, fix: 'ص' }), 'خطأ');
 });
 
 test('سياسة الاختبار الرسمي موحدة', () => {

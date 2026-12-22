@@ -78,7 +78,7 @@ test('المطلوب من السؤال: الافتراضي وq.task وأنماط
   assert.match(taskOf({ type: 'assemble', mode: 'digits' }), /الأرقام/);
   assert.match(taskOf({ type: 'self', model: 'x' }), /أرسل إجابتي/);              // كتابية تُصحَّح تلقائياً
   assert.match(taskOf({ type: 'self', free: true }), /قيّم نفسك/);                  // المقال بتقييم الطالب
-  assert.match(taskOf({ type: 'tfx' }), /اكتب التصحيح/);
+  assert.match(taskOf({ type: 'tfx' }), /صحيحة أم خاطئة/);
   assert.match(taskOf({ type: 'fill', answer: '١٩٤٨' }), /اكتب العدد/);
   assert.match(taskOf({ type: 'fill', answer: 'الماء' }), /أكمل الفراغ/);
 });
