@@ -179,8 +179,11 @@ export default function Library({ onStart, target, onTargetDone }) {
 
   // شاشة الكتاب: الفصول والأبواب
   if (book) {
-    const chs = book.chapters.filter((c) => c.semester === sem);
-    const semEx = semesterExam(gradeId, book, sem);
+    // أجزاء المادة الواحدة كتابان (مثل العربي: الجزء الأول والثاني)، فيُعرض الفصل من الجزء الذي يحويه.
+    const parts = books.filter((b) => (b.subject || b.title) === (book.subject || book.title));
+    const chs = parts.flatMap((b) => b.chapters.filter((c) => c.semester === sem).map((c) => ({ ...c, owner: b })));
+    const semBook = chs.length ? chs[0].owner : book;
+    const semEx = semesterExam(gradeId, semBook, sem);
     const doneN = book.chapters.filter((c) => cp[chapterKey(book.id, c.id)] && cp[chapterKey(book.id, c.id)].done).length;
     return (
       <ScrollView contentContainerStyle={{ padding: 20 }}>
@@ -189,10 +192,10 @@ export default function Library({ onStart, target, onTargetDone }) {
         <Card><Txt weight="700">{`أنجزت ${doneN} من ${book.chapters.length} أبواب`}</Txt><Bar percent={book.chapters.length ? (doneN / book.chapters.length) * 100 : 0} label="تقدمك في الكتاب" /></Card>
         <Row>{[1, 2].map((n) => <Chip key={n} label={n === 1 ? 'الفصل الأول' : 'الفصل الثاني'} active={sem === n} onPress={() => setSem(n)} />)}</Row>
         {chs.length === 0 ? <EmptyState state="sleep" message="لا توجد أبواب في هذا الفصل بعد." /> : chs.map((c) => {
-          const p = cp[chapterKey(book.id, c.id)] || {};
+          const p = cp[chapterKey(c.owner.id, c.id)] || {};
           const state = p.mastered ? 'متقن' : p.done ? 'أنجزته' : '';
           return (
-            <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={`${c.title}، الصفحات ${c.pages[0]} إلى ${c.pages[1]}${state ? `، ${state}` : ''}${p.best !== null && p.best !== undefined ? `، أفضل نتيجة ${p.best}` : ''}`} onPress={() => setChapterId(c.id)}>
+            <Pressable key={`${c.owner.id}:${c.id}`} accessibilityRole="button" accessibilityLabel={`${c.title}، الصفحات ${c.pages[0]} إلى ${c.pages[1]}${state ? `، ${state}` : ''}${p.best !== null && p.best !== undefined ? `، أفضل نتيجة ${p.best}` : ''}`} onPress={() => { setBookId(c.owner.id); setChapterId(c.id); }}>
               <Card>
                 <Txt size={18} weight="700">{`${p.done ? '✓ ' : ''}${c.title}`}</Txt>
                 <Txt color={theme.sub} style={{ marginTop: 4 }}>{`الصفحات ${c.pages[0]} إلى ${c.pages[1]}${p.best !== null && p.best !== undefined ? `، أفضل نتيجة ${p.best} من 100` : ''}`}</Txt>

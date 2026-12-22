@@ -10,19 +10,15 @@ import { lookupQ } from '../utils/qindex';
 import { relatedIdea } from '../utils/explain';
 import { callName, callTag } from '../utils/addressee';
 import { subjectEmoji } from '../utils/subjectStyle';
-import { CONF, CONF_KEYS, compactConfidence, confNote, summarizeConfidence } from '../utils/confidence';
+import { compactConfidence, summarizeConfidence } from '../utils/confidence';
 import { addTo, todayKey } from '../utils/activity';
 import { fail, success, successCombo } from '../utils/feedback';
 import { assistSummary } from '../utils/hints';
 import { comboMultiplier, journeyResult, levelOf, liveFeathers, pickQuest } from '../utils/journey';
 import { lessonForWeakness, lessonTargetFor } from '../utils/lessons';
 import Question from '../components/Questions';
-import Explain from '../components/Explain';
-import AnswerBlock from '../components/AnswerBlock';
-import BiboCharacter from '../components/BiboCharacter';
 import BiboHelp from '../components/BiboHelp';
 import { eliminatedFor, helpLines, helpSteps, revealedFor } from '../utils/biboHelp';
-import { feedbackLine } from '../utils/biboSays';
 import { streakCheer, timerTone } from '../utils/examUi';
 import FadeIn from '../components/FadeIn';
 import BiboIcon from '../components/BiboIcon';
@@ -30,6 +26,8 @@ import ExamIntro from '../components/ExamIntro';
 import FeatherPop from '../components/FeatherPop';
 import { Btn, Card, Chip, Row, Txt } from '../components/UI';
 import ExamResult from './ExamResult';
+import FixMistakes from '../components/FixMistakes';
+import { withFixed } from '../utils/exam';
 
 // عنوان القسم المناسب للسؤال في ملخص بابه، يُحسب مرة واحدة لكل سؤال.
 const sectionCache = {};
@@ -48,6 +46,7 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
   const [answers, setAnswers] = useState(initialAnswers || {});
   const [result, setResult] = useState(null);
   const [checked, setChecked] = useState({});
+  const [fixing, setFixing] = useState(false);
   const saved = useRef(false);
   const timed = !!exam.minutes;
   const endAt = useRef(Date.now() + (exam.minutes || 0) * 60000);
@@ -66,15 +65,17 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
   const qs = exam.questions;
   const q = qs[idx];
   // في اختبارات التدريب (غير الموقوتة): زر «تحقق» يعطي إشارة الصواب أو الخطأ فوراً للأسئلة التي يصححها التطبيق.
-  const canCheck = !timed && ['mcq', 'def', 'tf', 'fill', 'order', 'match', 'assemble'].includes(q.type);
+  const canCheck = !timed && ['mcq', 'def', 'tf', 'tfx', 'fill', 'order', 'match', 'assemble'].includes(q.type);
   const mark = checked[q.id];
+  const excluded = (id) => !!(answers.__excl && answers.__excl[id]);
+  const done = (x) => excluded(x.id) || (GATED.includes(x.type) ? isComplete(x, answers[x.id]) : isAnswered(answers[x.id]));
   const check = () => {
     const ok = gradeQuestion(q, answers[q.id]) === 1;
     setChecked((c) => ({ ...c, [q.id]: ok ? 'ok' : 'bad' }));
     const now = liveFeathers(qs, answers, idx); const gain = now.total - liveFeathers(qs, answers, idx - 1).total;
     if (ok) successCombo(now.streak || 1); else fail();
     if (gain > 0) setPop({ gain, k: Date.now(), q: q.id }); else setPop(null);
-    try { AccessibilityInfo.announceForAccessibility(ok ? `إجابة صحيحة${gain > 0 ? `. ${gain} ريش${now.streak >= 3 ? `، وسلسلة ${now.streak}` : ''}` : ''}` : `إجابة خاطئة. الإجابة الصحيحة: ${correctText(q)}`); } catch (e) {}
+    try { AccessibilityInfo.announceForAccessibility(ok ? `إجابة صحيحة${gain > 0 ? `. ${gain} ريش${now.streak >= 3 ? `، وسلسلة ${now.streak}` : ''}` : ''}` : 'إجابة خاطئة'); } catch (e) {}
   };
 
   const confirmExit = () => Alert.alert('الخروج من الاختبار', 'ستفقد إجاباتك إن خرجت الآن.', [
@@ -101,6 +102,7 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
     const r = partial ? { ...r0, rawPercent: r0.percent, percent: noWriteGrade(r0.percent) } : r0;
     if (r.percent >= PASS_MARK) success(); else fail();
     const nowIso = new Date().toISOString();
+    const counted = r.details.filter((d) => !d.excluded);
     const official = isOfficialKind(exam.kind);
     const old = (progress[gradeId] && progress[gradeId].results) || [];
     // الجواهر لاختبارات المنهج فقط: أول محاولة 2 + درجتك÷10، وفي الإعادة تُكسب فقط عند تحسّن الدرجة.
@@ -111,14 +113,14 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
     const wrongNotes = wrongList.map((d) => ({ kind: 'wrong', key: `wrong:${d.q.id}`, title: qTitle(d.q), body: correctText(d.q), subject: exam.subject }));
     const correct = r.details.filter((d) => d.fraction >= 1).length;
     // جواهر إتقان الأخطاء تُعرض في النتيجة من لقطة التقدم الحالية، وتُحتسب فعلياً داخل التحديث الآمن.
-    const masteredGems = applyDetails((progress[gradeId] || {}).errors, r.details, nowIso).gems;
+    const masteredGems = applyDetails((progress[gradeId] || {}).errors, counted, nowIso).gems;
     patchGrade(gradeId, (gp) => {
-      const er = applyDetails(gp.errors, r.details, nowIso);
+      const er = applyDetails(gp.errors, counted, nowIso);
       const seen = { ...(gp.seen || {}) }; qs.forEach((x) => { seen[x.id] = 1; });
       const out = {
         notes: mergeNotes(gp.notes || [], wrongNotes), errors: er.errors, seen,
         events: appendEvents(gp.events, [
-          ...r.details.map((d) => { const h = lookupQ(gradeId, d.q.id); return makeEvent('question_answered', { s: exam.subject, c: h && h.ch ? `${h.book.id}:${h.ch.id}` : undefined, q: d.q.id, f: d.fraction }); }),
+          ...counted.map((d) => { const h = lookupQ(gradeId, d.q.id); return makeEvent('question_answered', { s: exam.subject, c: h && h.ch ? `${h.book.id}:${h.ch.id}` : undefined, q: d.q.id, f: d.fraction }); }),
           makeEvent('exam_finished', { s: exam.subject, n: r.percent }),
         ]),
         activity: addTo(gp.activity, todayKey(), { secs: credited, questions: nQ, correct }),
@@ -140,6 +142,24 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
     setResult({ ...r, partial, conf: confSum, gems: gems + masteredGems, seconds, journey: jr });
     try { AccessibilityInfo.announceForAccessibility(`انتهى الاختبار. نتيجتك ${r.percent} من 100`); } catch (e) {}
   };
+  // صُحّحت أخطاء بعد النتيجة: تُحتسب لها الدرجة كاملة وتُحدَّث النتيجة المحفوظة.
+  const applyFixed = (ids) => {
+    if (!ids.length) return;
+    const next = withFixed(result, ids);
+    const percent = result.partial ? noWriteGrade(next.percent) : next.percent;
+    const updated = { ...next, percent, ...(result.partial ? { rawPercent: next.percent } : {}) };
+    patchGrade(gradeId, (gp) => {
+      const list = [...(gp.results || [])];
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i].examId !== exam.id) continue;
+        list[i] = { ...list[i], percent, score: Math.round(updated.score * 10) / 10, wrong: updated.details.filter((d) => d.fraction < 1).map((d) => d.q.id) };
+        break;
+      }
+      return { results: list };
+    });
+    setResult(updated);
+    try { AccessibilityInfo.announceForAccessibility(`صار مجموعك ${percent} من 100`); } catch (e) {}
+  };
   latest.current = { finish, result };
   // الاختبار الشفهي: الإجابات جاهزة، فتُحسب النتيجة فور الفتح.
   useEffect(() => { if (finishAtOnce) finish(); }, []);
@@ -158,7 +178,7 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
   }, [result, started]);
 
   const askFinish = () => {
-    const n = qs.filter((x) => !(GATED.includes(x.type) ? isComplete(x, answers[x.id]) : isAnswered(answers[x.id]))).length;
+    const n = qs.filter((x) => !done(x)).length;
     const fl = Object.keys(flags).filter((k) => flags[k]).length;
     if (!n && !fl) return finish();
     Alert.alert('إنهاء الاختبار', `${n ? `لم تجب عن ${n} من الأسئلة. ` : ''}${fl ? `لديك ${fl} أسئلة معلّمة للمراجعة. ` : ''}هل تريد الإنهاء؟`, [
@@ -168,8 +188,12 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
 
   const start = () => { endAt.current = Date.now() + (exam.minutes || 0) * 60000; startedAt.current = Date.now(); setLeft(timed ? exam.minutes * 60 : null); setStarted(true); };
   if (!started) return <ExamIntro exam={exam} quest={quest} lastBest={lastBest} level={levelOf((progress[gradeId] || {}).feathers || 0)} lessonTarget={lessonTarget} onOpenLesson={onOpenLesson} onStart={start} onExit={onExit} />;
+  if (result && fixing) {
+    const wrongQs = result.details.filter((d) => d.fraction < 1).map((d) => d.q);
+    return <FixMistakes questions={wrongQs} onDone={(ids) => { applyFixed(ids); setFixing(false); }} />;
+  }
   if (result) {
-    return <ExamResult exam={exam} result={result} answers={answers} onExit={onExit} onOpenChapter={onOpenChapter} onOpenPage={onOpenPage} onOpenRescue={onOpenRescue} onOpenErrors={onOpenErrors} onOpenLesson={onOpenLesson} lessonWeak={exam.kind === 'oral' ? null : lessonForWeakness(gradeId, result.details)}
+    return <ExamResult onFix={exam.kind === 'oral' ? null : () => setFixing(true)} exam={exam} result={result} answers={answers} onExit={onExit} onOpenChapter={onOpenChapter} onOpenPage={onOpenPage} onOpenRescue={onOpenRescue} onOpenErrors={onOpenErrors} onOpenLesson={onOpenLesson} lessonWeak={exam.kind === 'oral' ? null : lessonForWeakness(gradeId, result.details)}
       onRetry={exam.kind === 'oral' ? null : () => { saved.current = false; endAt.current = Date.now() + (exam.minutes || 0) * 60000; startedAt.current = Date.now(); setLeft(timed ? exam.minutes * 60 : null); setAnswers({}); setChecked({}); setIdx(0); setResult(null); }} />;
   }
   const last = idx === qs.length - 1;
@@ -178,12 +202,11 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
   const resolvedNow = !!mark || (GATED.includes(q.type) && isComplete(q, answers[q.id]));
   const run = liveFeathers(qs, answers, resolvedNow ? idx : idx - 1);
   const streak = run.streak;
-  const answeredN = qs.filter((x) => (GATED.includes(x.type) ? isComplete(x, answers[x.id]) : isAnswered(answers[x.id]))).length;
+  const answeredN = qs.filter(done).length;
   // الأسئلة الكتابية: لا ينتقل الطالب قبل أن يكتب إجابته ويكملها.
-  const blocked = GATED.includes(q.type) && !isComplete(q, answers[q.id]);
+  const blocked = GATED.includes(q.type) && !done(q);
   // بيبو المعلم: يساعد في التدريب فقط. مساعدات كل سؤال تُخزَّن في answers.__helps ويُخصم منها عند التصحيح.
   const helpN = (answers.__helps && answers.__helps[q.id]) || 0;
-  const confLevel = (answers.__conf && answers.__conf[q.id]) || null;
   const hit = lookupQ(gradeId, q.id);
   // القسم المناسب من ملخص الباب (لخطوة «راجع الملخص»): يُحسب مرة لكل سؤال ويُخزَّن.
   const hctx = { chapter: hit && hit.ch ? hit.ch.title : '', section: timed || mark ? null : sectionFor(gradeId, q) };
@@ -224,7 +247,7 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
         ) : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }} contentContainerStyle={{ alignItems: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {qs.map((x, k) => {
-            const a = GATED.includes(x.type) ? isComplete(x, answers[x.id]) : isAnswered(answers[x.id]);
+            const a = done(x);
             const cur = k === idx;
             return (
               <Pressable key={x.id} onPress={() => setIdx(k)} hitSlop={6}
@@ -241,7 +264,7 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
           <View>
             <Row style={{ flexWrap: 'wrap', marginTop: 4 }}>
               {qs.map((x, k) => {
-                const a = GATED.includes(x.type) ? isComplete(x, answers[x.id]) : isAnswered(answers[x.id]);
+                const a = done(x);
                 return (
                   <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: k === idx }} accessibilityLabel={`سؤال ${k + 1}: ${a ? 'مجاب' : 'غير مجاب'}${flags[x.id] ? '، معلّم للمراجعة' : ''}`} onPress={() => { setIdx(k); setNavOpen(false); }}
                     style={{ minWidth: 48, minHeight: 48, margin: 3, borderRadius: 10, borderWidth: k === idx ? 3 : 1, borderColor: k === idx ? theme.accent : theme.border, backgroundColor: a ? theme.primary : theme.card, alignItems: 'center', justifyContent: 'center' }}>
@@ -260,15 +283,10 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
         <Question key={q.id} q={q} answer={answers[q.id]} eliminated={eliminatedFor(q, helpN)} revealed={revealedFor(q, helpN)} defer={timed} onChange={(v) => { if (!mark) setAnswers((a) => ({ ...a, [q.id]: v })); }} />
         </FadeIn>
         {bSteps.length ? <BiboHelp steps={bSteps} n={helpN} lines={bLines} onAsk={askBibo} /> : null}
-        <Row style={{ marginTop: 8 }}><Chip label={flags[q.id] ? '⚑ معلّم (اضغط للإلغاء)' : '⚑ علّم للمراجعة'} active={!!flags[q.id]} onPress={() => setFlags({ ...flags, [q.id]: !flags[q.id] })} /></Row>
-        {canCheck && !mark && settings.confidence !== false ? (
-          <View accessible={false} style={{ marginTop: 8 }}>
-            <Txt size={14} color={theme.sub}>ما مدى ثقتك بإجابتك؟ (اختياري)</Txt>
-            <Row style={{ flexWrap: 'wrap' }}>
-              {CONF_KEYS.map((k) => <Chip key={k} label={`${CONF[k].icon} ${CONF[k].label}`} active={confLevel === k} onPress={() => setAnswers((a) => ({ ...a, __conf: { ...(a.__conf || {}), [q.id]: confLevel === k ? undefined : k } }))} />)}
-            </Row>
-          </View>
-        ) : null}
+        <Row style={{ marginTop: 8, flexWrap: 'wrap' }}>
+          <Chip label={flags[q.id] ? '⚑ معلّم (اضغط للإلغاء)' : '⚑ علّم للمراجعة'} active={!!flags[q.id]} onPress={() => setFlags({ ...flags, [q.id]: !flags[q.id] })} />
+          <Chip label={excluded(q.id) ? '⊘ مستبعد، درجته كاملة (اضغط للإلغاء)' : '⊘ استبعاد: غير داخل بالامتحان'} active={excluded(q.id)} onPress={() => setAnswers((a) => ({ ...a, __excl: { ...(a.__excl || {}), [q.id]: !(a.__excl && a.__excl[q.id]) } }))} />
+        </Row>
         {canCheck && !mark ? <Btn title="تحقق من إجابتي" disabled={!isAnswered(answers[q.id])} onPress={check} /> : null}
         {canCheck && mark ? (
           <View style={{ marginTop: 12 }}>
@@ -277,12 +295,8 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
                 <Txt size={20} weight="800" color={mark === 'ok' ? theme.primary : theme.danger}>{mark === 'ok' ? '✓ صح' : '✗ خطأ'}</Txt>
                 {mark === 'ok' && pop && pop.q === q.id ? <Txt weight="800" color={theme.accentText}>{`+${pop.gain} 🪶`}</Txt> : null}
                 {mark === 'ok' && streakCheer(streak) ? <Txt weight="700" color={theme.accentText}>{`🔥 ${streakCheer(streak)}`}</Txt> : null}
-                <BiboCharacter state={mark === 'ok' ? 'celebrate' : 'encourage'} silent intensity={1 + Math.min(1.2, streak * 0.25)} size={48} layout="row" message={feedbackLine({ ok: mark === 'ok', seed: q.id, chosen: answerText(q, answers[q.id]), correct: correctText(q), why: q.why, pageRef: q.pageRef, chapter: hit && hit.ch ? hit.ch.title : '', helps: helpN, answered: answers[q.id] !== undefined , tag: callTag(nm) })} style={{ marginTop: 6 }} />
-                {mark === 'bad' ? <AnswerBlock q={q} answer={answers[q.id]} text={correctText(q)} style={{ marginTop: 6 }} /> : null}
               </Card>
-              {confNote(confLevel, mark === 'ok') ? <Txt weight="700" color={theme.sub} style={{ marginTop: 6 }}>{confNote(confLevel, mark === 'ok')}</Txt> : null}
             </View>
-            <Explain q={q} answer={answers[q.id]} onOpenChapter={null} />
           </View>
         ) : null}
       </ScrollView>

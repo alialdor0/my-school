@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { AccessibilityInfo, ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { DIFF, difficultyOf, lookupQ, qIndex } from '../utils/qindex';
-import { GATED, correctText, gradeQuestion, isAnswered, isComplete, qTitle } from '../utils/exam';
+import { GATED, gradeQuestion, isAnswered, isComplete, qTitle } from '../utils/exam';
 import { applyDetails } from '../utils/errors';
 import { addTo, todayKey } from '../utils/activity';
 import { fail, success } from '../utils/feedback';
@@ -127,10 +127,9 @@ export default function Adaptive({ onBack, onOpenChapter }) {
         <Txt weight="700">{`سؤال ${n} من ${TOTAL}`}</Txt>
         <Card style={{ borderColor: ok ? theme.primary : theme.danger, borderWidth: 2 }}>
           <Txt size={20} weight="800" color={ok ? theme.primary : theme.danger}>{ok ? '✓ إجابة صحيحة' : fb.f > 0 ? '◐ إجابة ناقصة' : '✗ إجابة خاطئة'}</Txt>
-          {!ok ? <Txt style={{ marginTop: 6 }}>{`الإجابة الصحيحة: ${correctText(fb.q)}`}</Txt> : null}
           {fb.note ? <Txt color={theme.sub} style={{ marginTop: 6 }}>{fb.note}</Txt> : null}
         </Card>
-        <Explain q={fb.q} answer={fb.answer} onOpenChapter={onOpenChapter} startOpen={!ok} />
+        {ok ? <Explain q={fb.q} answer={fb.answer} onOpenChapter={onOpenChapter} /> : null}
         {fb.suggest ? <Card style={{ borderColor: theme.accent, borderWidth: 2 }}><Txt weight="700">أخطأت في أكثر من سؤال متقارب. نقترح أن تراجع ملخص الباب قبل المتابعة، ثم ترجع إلى «الاختبار المتكيف» وتكمل من حيث توقفت.</Txt></Card> : null}
         <Btn title={n >= TOTAL ? 'عرض النتيجة' : 'السؤال التالي'} onPress={goNext} />
       </ScrollView>

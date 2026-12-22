@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
-import { answerText, chapterReport, correctText, fmtTime, PASS_MARK, qTitle, WEAK_BELOW } from '../utils/exam';
+import { answerText, chapterReport, fmtTime, PASS_MARK, qTitle, WEAK_BELOW } from '../utils/exam';
 import { isLow } from '../utils/build';
 import { addDays, ymd } from '../utils/dates';
 import { lookupQ } from '../utils/qindex';
-import Explain from '../components/Explain';
-import AnswerBlock from '../components/AnswerBlock';
 import { assistSummary } from '../utils/hints';
 import Celebrate from '../components/Celebrate';
 import { resultCheer } from '../utils/cheer';
@@ -24,7 +22,7 @@ import { Btn, Card, Chip, Collapsible, Row, Txt } from '../components/UI';
 
 const tomorrowKey = () => ymd(addDays(new Date(), 1));
 
-export default function ExamResult({ exam, result, answers, onRetry, onExit, onOpenChapter, onOpenPage, onOpenRescue, onOpenErrors, onOpenLesson, lessonWeak }) {
+export default function ExamResult({ exam, result, answers, onRetry, onFix, onExit, onOpenChapter, onOpenPage, onOpenRescue, onOpenErrors, onOpenLesson, lessonWeak }) {
   const { theme, gradeId, patchGrade, user, settings } = useApp();
   const nm = callName(user, settings);
   const [laterDone, setLaterDone] = useState(false);
@@ -90,6 +88,8 @@ export default function ExamResult({ exam, result, answers, onRetry, onExit, onO
       {assist.questions ? (
         <BiboMsg color={theme.danger} text={`ساعدتك في ${assist.questions} من الأسئلة${assist.hints ? ` (مساعدات: ${assist.hints})` : ''}${assist.filled ? ` (كتابة كاملة: ${assist.filled})` : ''}، وخُصم ذلك من درجتك. لا بأس، المهم أن تتعلم من الإجابة.`} />
       ) : null}
+      {onFix && wrong.length ? <Btn title={`✏️ صحّح أخطاءك (${wrong.length}) وخذ درجتها كاملة`} onPress={onFix} /> : null}
+      {result.details.some((d) => d.excluded) ? <Card><Txt color={theme.sub}>{`أسئلة مستبعدة احتُسبت كاملة: ${result.details.filter((d) => d.excluded).length}`}</Txt></Card> : null}
       {result.journey ? <JourneyCard j={result.journey} /> : null}
       {rescueDone ? <Card><Txt weight="700">انتهى الاختبار القصير. افتح «مسار تحسين الدرجة» لترى مقدار تحسنك.</Txt></Card> : null}
 
@@ -134,8 +134,6 @@ export default function ExamResult({ exam, result, answers, onRetry, onExit, onO
           <Card key={q.id}>
             <Txt weight="700">{qTitle(q)}</Txt>
             <Txt color={theme.danger} style={{ marginTop: 6 }}>{`${q.type === 'self' || q.type === 'tfx' ? 'مراجعة إجابتك' : 'إجابتك'}: ${answerText(q, answers[q.id])}`}</Txt>
-            <AnswerBlock q={q} answer={answers[q.id]} text={correctText(q)} style={{ marginTop: 4 }} />
-            <Explain q={q} answer={answers[q.id]} onOpenChapter={onOpenChapter} />
             {exam && exam.pageOf && exam.pageOf[q.id] && onOpenPage ? <Btn title="افتح صفحة الكتاب لهذا السؤال" kind="outline" onPress={() => onOpenPage(exam.source.pdfBookId, exam.pageOf[q.id])} /> : null}
           </Card>
         ))}

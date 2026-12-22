@@ -226,12 +226,6 @@ export default function Settings({ onChangeGrade, innerBack }) {
         <Toggle label="ذكر اسمي في التمارين والدروس" hint={`يخاطبك التطبيق باسمك الأول (${firstName(user && user.name) || 'كما في معلوماتك'}) في الأسئلة والدروس وتعليقات بيبو`} value={settings.useName !== false} onChange={(v) => updateSettings({ useName: v })} />
       </Card>
   );
-  const B_conf = (
-      <Card>
-        <Txt weight="700" size={18} style={{ marginBottom: 6 }}>تقدير ثقتي</Txt>
-        <Toggle label="اسألني عن ثقتي قبل التحقق من الإجابة" hint="في التدريب غير الموقوت تظهر ثلاثة أزرار (متأكد، أظن ذلك، أخمّن)، فيعرف الطالب ما يعرفه فعلاً وما أصابه بالتخمين" value={settings.confidence !== false} onChange={(v) => updateSettings({ confidence: v })} />
-      </Card>
-  );
   const B_tts = (
       <Card>
         <Txt weight="700" size={18} style={{ marginBottom: 6 }}>القراءة الصوتية</Txt>
@@ -356,7 +350,7 @@ export default function Settings({ onChangeGrade, innerBack }) {
     { key: 'sound', icon: '🔊', title: 'الأصوات والقراءة', sub: `${settings.sfx ? 'المؤثرات مفعّلة' : 'المؤثرات متوقفة'}، ${ttsAvailable() ? 'القراءة الصوتية متاحة' : 'القراءة غير متاحة'}`, blocks: [B_sfx, B_tts] },
     { key: 'bibo', icon: '🐦', title: 'بيبو المعلم', sub: `${({ quiet: 'هادئ', normal: 'معتدل', full: 'كثير' })[settings.biboLevel || 'normal']}${settings.biboHelper === false ? '، الزر مخفي' : ''}`, blocks: [B_bibo] },
     { key: 'notif', icon: '🔔', title: 'الإشعارات والتذكيرات', sub: settings.notifications && !settings.offline ? 'مفعّلة' : 'متوقفة', blocks: [B_notif] },
-    { key: 'learn', icon: '🧭', title: 'التعلم والرئيسية', sub: `الاختبارات الكتابية: ${({ ask: 'أسأل كل مرة', all: 'كل الأسئلة', nowrite: 'بلا كتابة' })[settings.modePref || 'ask']}${settings.simpleHome ? '، الوضع البسيط' : ''}`, blocks: [B_mode, B_name, B_conf, B_home] },
+    { key: 'learn', icon: '🧭', title: 'التعلم والرئيسية', sub: `الاختبارات الكتابية: ${({ ask: 'أسأل كل مرة', all: 'كل الأسئلة', nowrite: 'بلا كتابة' })[settings.modePref || 'ask']}${settings.simpleHome ? '، الوضع البسيط' : ''}`, blocks: [B_mode, B_name, B_home] },
     { key: 'security', icon: '🔒', title: 'الأمان والخصوصية', sub: `${settings.appPin ? 'قفل التطبيق مفعّل' : 'قفل التطبيق غير مفعّل'}، ${myPin ? 'ملفك محمي' : 'ملفك غير محمي'}`, blocks: [B_lock, B_studentLock] },
     { key: 'content', icon: '📦', title: 'المحتوى والعمل دون اتصال', sub: 'ما هو مضمَّن وجاهز دون إنترنت', blocks: [<ContentManager key="cm" />] },
     { key: 'privacy', icon: '📄', title: 'سياسة الخصوصية وشروط الاستخدام', sub: 'ما يحفظه التطبيق وما لا يرسله', blocks: [<PolicyText key="pt" />] },
