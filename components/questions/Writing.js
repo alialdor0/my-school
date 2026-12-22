@@ -9,7 +9,6 @@ import { PRACTICE_PASS, qTitle } from '../../utils/exam';
 import { lookupQ } from '../../utils/qindex';
 import { mergeNotes } from '../../utils/notes';
 import { AUTO_PASS, answerHint, answerKeyboard, checkCopy, checkOwn, copyAccuracy, isLatin, isNumericAnswer, judgeAnswer, minWords, wordsOf } from '../../utils/arabic';
-import { writtenFeedback } from '../../utils/biboSays';
 import { Opt } from './Basic';
 
 export function Marks({ items, own }) {
@@ -142,10 +141,11 @@ export function WritingAuto({ q, model, answer, onChange, label, defer }) {
   const numeric = isNumericAnswer(model);
   const pct = Math.round(penaltyOf(a) * 100);
   const empty = !String(a.text || '').trim();
-  const j = submitted ? judgeAnswer(a.orig !== undefined ? a.orig : a.text, model) : null;
+  const target = q.match && model === q.model ? q.match : model;
+  const j = submitted ? judgeAnswer(a.orig !== undefined ? a.orig : a.text, target) : null;
   const send = () => {
-    const r = judgeAnswer(a.text, model);
-    onChange({ ...a, submitted: true, shown: true, orig: a.text || '', rate: r.pass ? 1 : 0, auto: Math.round(r.similarity * 100) });
+    const r = judgeAnswer(a.text, target);
+    onChange({ ...a, submitted: true, shown: true, orig: a.text || '', rate: r.pass ? 1 : Math.round(r.similarity * 100) / 100, auto: Math.round(r.similarity * 100) });
   };
   const hint = () => {
     const st = writingHintStep(q, a.text, model, a.hints || 0);
@@ -180,7 +180,7 @@ export function WritingAuto({ q, model, answer, onChange, label, defer }) {
                 message={said || `اكتب ما تعرفه ثم أرسل إجابتك. وإن احتجت فاسألني، لكن كل تلميح يخصم ${Math.round(HINT_COST * 100)}٪ من درجة السؤال.`} />
               <Btn title={`اسأل بيبو عن تلميح (خصم ${Math.round(HINT_COST * 100)}٪)`} kind="outline" disabled={exhausted} onPress={hint} />
               <Btn title={`اطلب من بيبو كتابة الإجابة (خصم ${Math.round(FILL_PENALTY * 100)}٪)`} kind="outline" onPress={fill} />
-              <Txt size={13} color={theme.sub}>{`تُصحَّح إجابتك تلقائياً: تُعدّ صحيحة إذا طابقت الإجابة النموذجية ${Math.round(AUTO_PASS * 100)}٪ فأكثر. لا يزيد الخصم عن ${Math.round(FILL_PENALTY * 100)}٪.`}</Txt>
+              <Txt size={13} color={theme.sub}>{`درجتك بقدر تطابق إجابتك مع النموذج، ومن ${Math.round(AUTO_PASS * 100)}٪ فأكثر درجة كاملة. لا يزيد الخصم عن ${Math.round(FILL_PENALTY * 100)}٪.`}</Txt>
             </View>
           ) : null}
         </View>
@@ -190,13 +190,10 @@ export function WritingAuto({ q, model, answer, onChange, label, defer }) {
         <View>
           <Card style={{ borderColor: j.pass ? theme.primary : theme.danger, borderWidth: 2 }}>
             <View accessible accessibilityLiveRegion="polite">
-              <Txt size={20} weight="800" color={j.pass ? theme.primary : theme.danger}>{j.pass ? '✓ صح' : '✗ خطأ'}</Txt>
+              <Txt size={20} weight="800" color={j.pass ? theme.primary : theme.danger}>{j.pass ? '✓ صح' : j.similarity > 0 ? `◐ تطابقت إجابتك ${Math.round(j.similarity * 100)}٪ وأخذت درجتها` : '✗ خطأ'}</Txt>
+              {filled || a.hints ? <Txt color={theme.sub}>{`خُصم ${pct}٪ لمساعدة بيبو.`}</Txt> : null}
             </View>
-            <BiboCharacter state={j.pass ? 'celebrate' : 'encourage'} silent size={52} layout="row" style={{ marginTop: 6 }}
-              message={filled ? `كتبتُ لك الإجابة بطلبك، وخُصم ${pct}٪ من درجة السؤال.` : writtenFeedback({ pass: j.pass, similarity: j.similarity, missing: j.missing, pageRef: q.pageRef, helps: a.hints || 0, model, kind: j.kind, threshold: j.threshold, seed: q.id })} />
-            <AnswerBlock q={q} title="الإجابة النموذجية" text={model} style={{ marginTop: 8 }} />
           </Card>
-          <SaveCard q={q} model={model} />
         </View>
       )}
     </View>
@@ -204,18 +201,17 @@ export function WritingAuto({ q, model, answer, onChange, label, defer }) {
 }
 
 export function Self({ q, answer, onChange, defer }) {
-  if (!q.free) return <WritingAuto q={q} model={q.model} answer={answer} onChange={onChange} label="إجابتك" defer={defer} />;
+  // الإنشاء والأسئلة المفتوحة يقيّمها الطالب؛ وأسئلة autoMatch تُصحَّح بنسبة التطابق.
+  if (!q.free || q.autoMatch) return <WritingAuto q={q} model={q.model} answer={answer} onChange={onChange} label="إجابتك" defer={defer} />;
   return <Writing q={q} model={q.model} answer={answer} onChange={onChange} free label="إجابتك" need={q.min || minWords(q.model)} />;
 }
 
-export function TFX({ q, answer, onChange, defer }) {
+export function TFX({ answer, onChange }) {
   const a = answer || {};
-  const needFix = a.v === false && !q.answer;
   return (
     <View>
-      <Opt read label="صح" selected={a.v === true} disabled={!!a.submitted} onPress={() => onChange({ ...a, v: true })} />
-      <Opt read label="خطأ" selected={a.v === false} disabled={!!a.submitted} onPress={() => onChange({ ...a, v: false })} />
-      {needFix ? <WritingAuto q={q} model={q.fix} answer={a} onChange={onChange} label="اكتب الصواب" defer={defer} /> : null}
+      <Opt read label="صح" selected={a.v === true} onPress={() => onChange({ ...a, v: true })} />
+      <Opt read label="خطأ" selected={a.v === false} onPress={() => onChange({ ...a, v: false })} />
     </View>
   );
 }
