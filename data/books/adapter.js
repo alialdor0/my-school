@@ -33,6 +33,18 @@ const workedOf = (w, i) => ({
   answer: w.answer,
 });
 
+// يضيف تطبيق الخطوات، وتمارين آخر الدرس، وسؤالاً ختامياً من أسئلة الدرس نفسه.
+function withPractice(l, practice) {
+  const checks = practice.checks[l.id] || [];
+  const last = list(l.exercises)[0];
+  return {
+    ...l,
+    steps: list(l.steps).map((s, i) => ({ ...s, check: checks[i] })),
+    guided: practice.guided[l.id],
+    exitTicket: last ? { ask: last.text, model: last.model } : l.exitTicket,
+  };
+}
+
 function topicOf(l) {
   const life = l.realWorld;
   return {
@@ -48,6 +60,7 @@ function topicOf(l) {
     steps: list(l.steps).map((s) => ({ title: s.title, body: s.body, eg: s.example, mistake: s.mistake, check: checkOf(s.check) })),
     workedExamples: list(l.workedExamples).map(workedOf),
     realWorld: life && life.question ? life : undefined,
+    guided: l.guided ? { text: 'تمارين لتثبيت الفكرة', steps: l.guided.map((g) => ({ ask: g.ask, options: g.options, hint: g.hint })) } : undefined,
     exitTicket: l.exitTicket ? { text: l.exitTicket.ask, expected: l.exitTicket.model } : undefined,
   };
 }
@@ -61,6 +74,8 @@ function writtenQuestion(id, v, marks, pages) {
     type: 'self',
     kind: 'other',
     free: true,
+    autoMatch: true, // الدرجة بنسبة تطابق الإجابة مع النموذج
+    match: parts.map((p) => p.model || p.answer).join(' '),
     min: 1,
     points: marks,
     pageRef: clamp(v.source && v.source.page, pages),
@@ -82,7 +97,45 @@ function exerciseQuestion(id, e, pages) {
 
 const KEYS = ['A', 'B', 'C'];
 
-export function buildBook({ id, subject, title, lessons, exams, notes }) {
+// اختبار القواعد للوحدة: كل نموذج من مصدر واحد، وأسئلته بترتيبها، ومجموع كل نموذج 20.
+function unitExam(bookId, u, index) {
+  return {
+    id: `month-${u.unit}`, title: `اختبار القواعد: ${u.name} (ص ${u.pages[0]}–${u.pages[1]})`, semester: 1,
+    durationMinutes: 40, totalMarks: 20, passMark: 10, topics: [u.unit],
+    forms: u.forms.map((f, k) => {
+      const each = Math.floor(20 / f.questions.length);
+      return {
+        key: 'ABCDEFGH'[k], title: `النموذج ${k + 1}: ${f.title}`,
+        questions: f.questions.map((q, i) => ({
+          id: `${bookId}-u${index + 1}-m${k + 1}-q${i + 1}`, type: 'self', kind: 'other', free: true, autoMatch: true, match: q.answers.join(' '), min: 1,
+          points: each + (i === 0 ? 20 - each * f.questions.length : 0),
+          pageRef: u.pages[0], topicId: u.unit, text: q.text, model: q.answers.join('\n'), why: `المصدر: ${f.title}`,
+        })),
+      };
+    }),
+  };
+}
+
+// أبواب التطبيق = الوحدات، ودروس كل وحدة مرتبة داخلها بترتيب صفحات الكتاب.
+function unitChapters(chapters, units, unitExams) {
+  return units.map((u, i) => {
+    const mine = chapters.filter((c) => c.id.split('-')[0] === u.id);
+    const grammar = unitExams.find((x) => x.unit === u.id);
+    const name = `الوحدة ${i + 1}: ${grammar ? grammar.name : u.title}`;
+    return {
+      id: `u${String(i + 1).padStart(2, '0')}`, semester: 1, title: name, pages: u.pages,
+      summary: {
+        intro: u.title,
+        sections: mine.flatMap((c) => c.summary.sections.map((x) => ({ h: `${c.title} — ${x.h}`, body: x.body }))),
+        definitions: mine.flatMap((c) => c.summary.definitions),
+        tables: mine.flatMap((c) => c.summary.tables),
+      },
+      lesson: { welcome: name, topics: mine.map((c, n) => ({ ...c.lesson.topics[0], n: n + 1 })) },
+    };
+  });
+}
+
+export function buildBook({ id, subject, title, lessons, exams, notes, practice, unitExams }) {
   const units = list(lessons.chapters);
   const unitOf = (l) => units.find((u) => u.id === l.id.split('-')[0]);
   const tests = list(exams.tests);
@@ -91,7 +144,7 @@ export function buildBook({ id, subject, title, lessons, exams, notes }) {
     return {
       id: l.id, semester: l.part || lessons.part || 1, title: l.title, pages: l.pages,
       summary: summaryOf(l, note, notes.tables),
-      lesson: { welcome: l.intro, topics: [topicOf(l)] },
+      lesson: { welcome: l.intro, topics: [topicOf(practice ? withPractice(l, practice) : l)] },
     };
   });
   const bank = {}; // "topic/slot/key" ← السؤال
@@ -117,7 +170,9 @@ export function buildBook({ id, subject, title, lessons, exams, notes }) {
   };
 
   let monthlyExams = [];
-  if (units.length) {
+  if (unitExams) {
+    monthlyExams = unitExams.map((u, i) => unitExam(id, u, i));
+  } else if (units.length) {
     // امتحان لكل وحدة: سؤال واحد من كل درس، وثلاثة نماذج.
     monthlyExams = units.map((u) => {
       const mine = lessons.lessons.filter((l) => unitOf(l) === u);
@@ -139,5 +194,7 @@ export function buildBook({ id, subject, title, lessons, exams, notes }) {
   }
 
   // keepWritten: لا تُحوَّل أسئلة هذا الكتاب الكتابية إلى «تركيب».
-  return { id, subject, title, chapters, questions, monthlyExams, keepWritten: true };
+  const chapterPool = unitExams ? Object.fromEntries(monthlyExams.map((m, i) => [`u${String(i + 1).padStart(2, '0')}`, m.forms.flatMap((f) => f.questions)])) : undefined;
+
+  return { id, subject, title, chapterPool, chapters: unitExams ? unitChapters(chapters, units, unitExams) : chapters, questions, monthlyExams, keepWritten: true };
 }

@@ -27,6 +27,8 @@ import { P6_SCI } from './p6/p6-science';
 import M1_AR_LESSONS from './m1/m1-arabic-lessons';
 import M1_AR_EXAMS from './m1/m1-arabic-exams';
 import M1_AR_NOTES from './m1/m1-arabic-notes';
+import M1_AR_PRACTICE from './m1/m1-arabic-practice';
+import M1_AR_UNIT_EXAMS from './m1/m1-arabic-unit-exams';
 import M3_AR_LESSONS from './m3/m3-arabic-lessons';
 import M3_AR_EXAMS from './m3/m3-arabic-exams';
 import M3_AR_NOTES from './m3/m3-arabic-notes';
@@ -39,7 +41,7 @@ import { convertWritten } from '../../utils/assemble';
 // كل صف دالة تُستدعى عند أول طلب لكتبه فقط: مع تفعيل Metro للاستيراد الكسول (metro.config.js الاختياري) لا تُنفَّذ وحدات كتب الصفوف
 // الأخرى عند فتح التطبيق. بدونه السلوك نفسه تماماً.
 const REAL_BOOKS = {
-  m1: () => [buildBook({ id: 'm1ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M1_AR_LESSONS, exams: M1_AR_EXAMS, notes: M1_AR_NOTES })],
+  m1: () => [buildBook({ id: 'm1ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M1_AR_LESSONS, exams: M1_AR_EXAMS, notes: M1_AR_NOTES, practice: M1_AR_PRACTICE, unitExams: M1_AR_UNIT_EXAMS })],
   m3: () => [buildBook({ id: 'm3ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M3_AR_LESSONS, exams: M3_AR_EXAMS, notes: M3_AR_NOTES })],
   m2: () => [AR1, AR2, ISL, BIO, SOC, PHY, MTH, ENG, ETH, COMP, CHEM],
   p5: () => [P5_SOC, P5_ISL, P5_MATH, P5_MEX, P5_SCI, P5_AR, P5_EN],
@@ -63,7 +65,8 @@ const inPages = (q, [from, to]) => q.pageRef >= from && q.pageRef <= to;
 export function chapterExam(gradeId, book, ch) {
   return {
     id: `${gradeId}-${book.id}-${ch.id}`, title: `اختبار ${book.subject ? '' : `${book.title}: `}${ch.title}`, kind: 'pages', semester: ch.semester, subject: book.subject || book.title, bookTitle: book.title,
-    questions: book.questions.filter((q) => inPages(q, ch.pages)),
+    // كتاب له اختبار قواعد موحد للوحدة: زر «اختبار الباب» لا يعرض غير القواعد.
+    questions: book.chapterPool ? (book.chapterPool[ch.id] || []) : book.questions.filter((q) => inPages(q, ch.pages)),
   };
 }
 
