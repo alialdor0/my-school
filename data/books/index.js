@@ -24,6 +24,13 @@ import { P6_MATHEX } from './p6/p6-mathex';
 import { P6_SOC } from './p6/p6-social';
 import { P6_EN } from './p6/p6-english';
 import { P6_SCI } from './p6/p6-science';
+import M1_AR_LESSONS from './m1/m1-arabic-lessons';
+import M1_AR_EXAMS from './m1/m1-arabic-exams';
+import M1_AR_NOTES from './m1/m1-arabic-notes';
+import M3_AR_LESSONS from './m3/m3-arabic-lessons';
+import M3_AR_EXAMS from './m3/m3-arabic-exams';
+import M3_AR_NOTES from './m3/m3-arabic-notes';
+import { buildBook } from './adapter';
 import { convertWritten } from '../../utils/assemble';
 
 // كتب حقيقية لكل صف تُضاف هنا. الصفوف التي ليس لها كتب حقيقية تعرض الكتب التجريبية.
@@ -32,6 +39,8 @@ import { convertWritten } from '../../utils/assemble';
 // كل صف دالة تُستدعى عند أول طلب لكتبه فقط: مع تفعيل Metro للاستيراد الكسول (metro.config.js الاختياري) لا تُنفَّذ وحدات كتب الصفوف
 // الأخرى عند فتح التطبيق. بدونه السلوك نفسه تماماً.
 const REAL_BOOKS = {
+  m1: () => [buildBook({ id: 'm1ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M1_AR_LESSONS, exams: M1_AR_EXAMS, notes: M1_AR_NOTES })],
+  m3: () => [buildBook({ id: 'm3ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M3_AR_LESSONS, exams: M3_AR_EXAMS, notes: M3_AR_NOTES })],
   m2: () => [AR1, AR2, ISL, BIO, SOC, PHY, MTH, ENG, ETH, COMP, CHEM],
   p5: () => [P5_SOC, P5_ISL, P5_MATH, P5_MEX, P5_SCI, P5_AR, P5_EN],
   p6: () => [P6_SOC, P6_ISL, P6_MATH, P6_MATHEX, P6_SCI, P6_AR, P6_EN],
@@ -42,7 +51,7 @@ const REAL_BOOKS = {
 const CONVERTED = {};
 export const getBooks = (gradeId) => {
   if (!CONVERTED[gradeId]) {
-    CONVERTED[gradeId] = (REAL_BOOKS[gradeId] ? REAL_BOOKS[gradeId]() : SAMPLE_BOOKS).map((b) => ({ ...b, questions: convertWritten(b.questions).questions }));
+    CONVERTED[gradeId] = (REAL_BOOKS[gradeId] ? REAL_BOOKS[gradeId]() : SAMPLE_BOOKS).map((b) => (b.keepWritten ? b : { ...b, questions: convertWritten(b.questions).questions }));
   }
   return CONVERTED[gradeId];
 };
