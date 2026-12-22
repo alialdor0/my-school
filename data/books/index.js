@@ -27,13 +27,137 @@ import { P6_SCI } from './p6/p6-science';
 import M1_AR_LESSONS from './m1/m1-arabic-lessons';
 import M1_AR_EXAMS from './m1/m1-arabic-exams';
 import M1_AR_NOTES from './m1/m1-arabic-notes';
-import M1_AR_PRACTICE from './m1/m1-arabic-practice';
-import M1_AR_UNIT_EXAMS from './m1/m1-arabic-unit-exams';
 import M3_AR_LESSONS from './m3/m3-arabic-lessons';
 import M3_AR_EXAMS from './m3/m3-arabic-exams';
 import M3_AR_NOTES from './m3/m3-arabic-notes';
-import { buildBook } from './adapter';
 import { convertWritten } from '../../utils/assemble';
+
+const list = (x) => (Array.isArray(x) ? x : []);
+const clamp = (n, [from, to]) => Math.min(Math.max(Number(n) || from, from), to);
+
+const sectionOf = (s) => ({ h: s.h || s.title, body: s.body || list(s.items).join('\n') });
+
+function summaryOf(lesson, note, tables) {
+  const n = note || {};
+  return {
+    intro: n.intro || lesson.intro || '',
+    sections: list(n.sections).map(sectionOf),
+    definitions: list(n.definitions).map((d) => ({ term: d.term, def: d.def || d.text })),
+    tables: list(tables).filter((t) => t.lessonId === lesson.id),
+  };
+}
+
+// الجواب الصحيح يجب أن يكون أول الخيارات (الشاشة تخلطها).
+const checkOf = (c) => {
+  if (!c) return undefined;
+  const right = c.options[c.answer || 0];
+  return { ask: c.ask, options: [right, ...c.options.filter((_, i) => i !== (c.answer || 0))], hint: c.hint };
+};
+
+const workedOf = (w, i) => ({
+  title: w.title || `مثال ${i + 1}`,
+  problem: w.problem,
+  given: Array.isArray(w.given) ? w.given.join('، ') : w.given,
+  required: w.required,
+  steps: list(w.steps || w.solution).map((x) => ({ do: x.do || x.step, why: x.why })),
+  answer: w.answer,
+});
+
+function topicOf(l) {
+  const life = l.realWorld;
+  return {
+    n: 1,
+    title: l.title,
+    page: l.pages[0],
+    learn: l.intro,
+    idea: l.summary || l.conclusion || l.intro,
+    examples: [],
+    tip: typeof life === 'string' ? life : '',
+    objectives: list(l.objectives),
+    warmUp: list(l.warmUp).map((w) => ({ text: w.ask, answer: w.answer })),
+    steps: list(l.steps).map((s) => ({ title: s.title, body: s.body, eg: s.example, mistake: s.mistake, check: checkOf(s.check) })),
+    workedExamples: list(l.workedExamples).map(workedOf),
+    realWorld: life && life.question ? life : undefined,
+    guided: l.guided ? { text: 'تمارين لتثبيت الفكرة', steps: l.guided.map((g) => ({ ask: g.ask, options: g.options, hint: g.hint })) } : undefined,
+    exitTicket: l.exitTicket ? { text: l.exitTicket.ask, expected: l.exitTicket.model } : undefined,
+  };
+}
+
+function writtenQuestion(id, v, marks, pages) {
+  const parts = list(v.parts);
+  const named = parts.filter((p) => p.label && !/^الفرع /.test(p.label));
+  const missing = named.filter((p) => !v.text.includes(p.label));
+  return {
+    id,
+    type: 'self',
+    kind: 'other',
+    free: true,
+    autoMatch: true, // الدرجة بنسبة تطابق الإجابة مع النموذج
+    match: parts.map((p) => p.model || p.answer).join(' '),
+    min: 1,
+    points: marks,
+    pageRef: clamp(v.source && v.source.page, pages),
+    text: missing.length ? `${v.text}\n(${named.map((p) => p.label).join('، ')})` : v.text,
+    ...(v.task ? { task: v.task } : {}),
+    model: parts.map((p) => { const a = p.model || p.answer; return named.length ? `${p.label}: ${a}` : a; }).join('\n'),
+    why: [...parts.map((p) => p.why).filter(Boolean), v.source && v.source.ref ? `المصدر: ${v.source.ref}` : ''].filter(Boolean).join('\n'),
+  };
+}
+
+// تمارين الدرس المكتوبة داخله (اختيار، فراغ، صح وخطأ). التمارين الكتابية مكررة من ملف الاختبارات فلا تُعاد.
+function exerciseQuestion(id, e, pages) {
+  const base = { id, pageRef: clamp(e.page, pages), text: e.ask, points: e.marks || 1, why: e.solution, task: e.task };
+  if (e.type === 'choice') return { ...base, type: 'mcq', options: e.options, answer: e.answer };
+  if (e.type === 'blank') return { ...base, type: 'fill', answer: e.answer, accepted: list(e.accepted) };
+  if (e.type === 'tf') return { ...base, type: 'tf', answer: e.answer };
+  return null;
+}
+
+// يحوّل كتاب الملفات الثلاثة (دروس، اختبارات، ملازم) إلى صيغة الشاشات.
+// لكل وحدة اختبار واحد يضم كل نماذج أسئلتها، و«اختبار الباب» هو نفسه.
+function buildBook({ id, subject, title, lessons, exams, notes }) {
+  const units = list(lessons.chapters);
+  const items = units.length ? units : lessons.lessons.map((l) => ({ id: l.id, title: l.title, pages: l.pages }));
+  const chapters = []; const questions = []; const monthlyExams = []; const chapterPool = {};
+  items.forEach((u, n) => {
+    const chId = `u${String(n + 1).padStart(2, '0')}`;
+    const mine = lessons.lessons.filter((l) => (units.length ? l.id.split('-')[0] === u.id : l.id === u.id));
+    let qs = [];
+    if (exams.unitExams) {
+      const ex = exams.unitExams.find((x) => x.unit === u.id);
+      qs = list(ex && ex.questions).map((q, i) => ({
+        id: `${id}-${chId}-q${i + 1}`, type: 'self', kind: 'other', free: true, autoMatch: true, match: q.answers.join(' '), min: 1,
+        points: 2, pageRef: u.pages[0], text: q.text, model: q.answers.join('\n'), why: `المصدر: ${q.source}`,
+      }));
+    } else {
+      mine.forEach((l) => {
+        list(l.exercises).forEach((e, i) => { const q = exerciseQuestion(`${id}-${l.id}-ex${i + 1}`, e, l.pages); if (q) qs.push(q); });
+        list(exams.tests).filter((t) => t.topicId === l.id).forEach((t) => t.slots.forEach((s) => s.variants.forEach((v, i) => qs.push(writtenQuestion(`${id}-${s.id}-v${i + 1}`, v, s.marks, l.pages)))));
+      });
+    }
+    questions.push(...qs);
+    const sums = mine.map((l) => ({ l, s: summaryOf(l, list(notes.summaries).find((x) => (x.lessonId || x.id) === l.id), notes.tables) }));
+    chapters.push({
+      id: chId, semester: 1, title: u.title, pages: u.pages,
+      summary: {
+        intro: sums.length ? sums[0].s.intro : '',
+        sections: sums.flatMap(({ l, s }) => s.sections.map((x) => ({ h: sums.length > 1 ? `${l.title} — ${x.h}` : x.h, body: x.body }))),
+        definitions: sums.flatMap(({ s }) => s.definitions),
+        tables: sums.flatMap(({ s }) => s.tables),
+      },
+      lesson: { welcome: u.title, topics: mine.map((l, k) => ({ ...topicOf(l), n: k + 1 })) },
+    });
+    const marks = qs.reduce((sum, q) => sum + q.points, 0);
+    const exam = {
+      id: `month-${chId}`, title: `اختبار ${u.title} (ص ${u.pages[0]}–${u.pages[1]})`, semester: 1,
+      durationMinutes: qs.length * 3, totalMarks: marks, passMark: Math.ceil(marks / 2), topics: [chId],
+      forms: [{ key: 'A', title: '', questions: qs.map((q) => ({ ...q, topicId: chId })) }],
+    };
+    monthlyExams.push(exam);
+    chapterPool[chId] = exam.forms[0].questions;
+  });
+  return { id, subject, title, chapters, questions, monthlyExams, chapterPool, keepWritten: true };
+}
 
 // كتب حقيقية لكل صف تُضاف هنا. الصفوف التي ليس لها كتب حقيقية تعرض الكتب التجريبية.
 // كتب m2 وp6 ملف واحد مكتفٍ بنفسه (الملخصات والدروس والأسئلة داخله) يستورد أدوات الأسئلة من '../qhelp' فقط.
@@ -41,7 +165,7 @@ import { convertWritten } from '../../utils/assemble';
 // كل صف دالة تُستدعى عند أول طلب لكتبه فقط: مع تفعيل Metro للاستيراد الكسول (metro.config.js الاختياري) لا تُنفَّذ وحدات كتب الصفوف
 // الأخرى عند فتح التطبيق. بدونه السلوك نفسه تماماً.
 const REAL_BOOKS = {
-  m1: () => [buildBook({ id: 'm1ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M1_AR_LESSONS, exams: M1_AR_EXAMS, notes: M1_AR_NOTES, practice: M1_AR_PRACTICE, unitExams: M1_AR_UNIT_EXAMS })],
+  m1: () => [buildBook({ id: 'm1ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M1_AR_LESSONS, exams: M1_AR_EXAMS, notes: M1_AR_NOTES })],
   m3: () => [buildBook({ id: 'm3ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M3_AR_LESSONS, exams: M3_AR_EXAMS, notes: M3_AR_NOTES })],
   m2: () => [AR1, AR2, ISL, BIO, SOC, PHY, MTH, ENG, ETH, COMP, CHEM],
   p5: () => [P5_SOC, P5_ISL, P5_MATH, P5_MEX, P5_SCI, P5_AR, P5_EN],
@@ -76,7 +200,7 @@ export function monthlyExamsOf(gradeId, book) {
   const out = [];
   (book.monthlyExams || []).forEach((m) => m.forms.forEach((f) => {
     out.push({
-      id: `${gradeId}-${book.id}-${m.id}-${f.key}`, title: `${m.title} • ${f.title}`, kind: 'monthly', semester: m.semester, subject: book.subject || book.title, bookTitle: book.title,
+      id: `${gradeId}-${book.id}-${m.id}-${f.key}`, title: f.title ? `${m.title} • ${f.title}` : m.title, kind: 'monthly', semester: m.semester, subject: book.subject || book.title, bookTitle: book.title,
       durationMinutes: m.durationMinutes, totalMarks: m.totalMarks, passMark: m.passMark, topics: m.topics,
       questions: f.questions.map((q) => { const c = book.chapters.find((x) => x.id === q.topicId); return { ...q, chapterTitle: c ? c.title : '' }; }),
     });
