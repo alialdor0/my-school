@@ -11,7 +11,7 @@ export const GATED = ['self', 'tfx', 'pick'];
 export const TYPE_LABEL = {
   fill: 'أكمل الفراغ', tf: 'صح أم خطأ', def: 'اختر التعريف الصحيح',
   mcq: 'اختر الإجابة الصحيحة', order: 'رتب كما يأتي', match: 'صِل بين العمودين',
-  self: 'اكتب إجابتك ثم قارنها', assemble: 'ركّب الجواب من القطع', tfx: 'صح أم خطأ، وصحّح الخطأ', pick: 'أجب عن المطلوب فقط',
+  self: 'اكتب إجابتك ثم قارنها', assemble: 'ركّب الجواب من القطع', tfx: 'صح أم خطأ', pick: 'أجب عن المطلوب فقط',
 };
 // تسمية السؤال الكتابي بحسب نوعه (عرّف، علّل، أعرب...).
 export const SELF_LABEL = { define: 'عرّف', why: 'علّل', list: 'اذكر', diff: 'ما الفرق', irab: 'أعرب', other: 'أجب', essay: 'اكتب موضوعاً (إنشاء)', happen: 'ماذا يحدث؟' };
@@ -20,7 +20,7 @@ const TASK_DEFAULT = {
   mcq: 'اقرأ السؤال جيداً ثم اضغط على الإجابة الصحيحة (إجابة واحدة فقط).',
   def: 'اختر التعريف الصحيح من الخيارات.',
   tf: 'اقرأ العبارة ثم قرّر: هل هي صحيحة أم خاطئة؟',
-  tfx: 'قرّر هل العبارة صحيحة أم خاطئة، وإن كانت خاطئة فاكتب التصحيح ثم اضغط «أرسل إجابتي».',
+  tfx: 'اقرأ العبارة ثم قرّر: هل هي صحيحة أم خاطئة؟',
   fill: 'أكمل الفراغ بالكلمة أو العدد المناسب.',
   order: 'رتّب العناصر بالترتيب الصحيح: اضغط عليها واحداً بعد الآخر.',
   match: 'صِل كل عنصر بما يناسبه من العمود الآخر.',
@@ -33,7 +33,7 @@ const TASK_ASSEMBLE = {
   digits: 'ركّب العدد من الأرقام: اضغط على الأرقام بالترتيب الصحيح، وانتبه فبعضها زائد.',
 };
 // الإجابة الكتابية (غير الحرة) تُصحَّح تلقائياً عند تطابق 80٪، والحرة (المقال) بتقييم الطالب نفسه. والجواب الرقمي يُكتب بلوحة أرقام.
-const TASK_SELF_AUTO = 'اكتب إجابتك ثم اضغط «أرسل إجابتي»؛ تُصحَّح تلقائياً إذا طابقت النموذج 80٪ فأكثر.';
+const TASK_SELF_AUTO = 'اكتب إجابتك ثم اضغط «أرسل إجابتي»؛ درجتك بقدر تطابقها مع النموذج، ومن 80٪ فأكثر درجة كاملة.';
 const TASK_FILL_NUMBER = 'اكتب العدد المناسب في الفراغ.';
 export const taskOf = (q) => {
   if (q.task) return q.task;
@@ -86,11 +86,8 @@ export function gradeQuestion(q, a) {
     // سؤال كتابي: يقيّم الطالب إجابته بنفسه بعد رؤية الإجابة النموذجية.
     case 'self':
       return a.shown && typeof a.rate === 'number' ? applyPenalty(Math.max(0, Math.min(1, a.rate)), a) : 0;
-    // صح وخطأ مع التصحيح: نصف الدرجة للحكم الصحيح على العبارة الخاطئة، والنصف الآخر للتصحيح.
-    case 'tfx':
-      if (a.v !== q.answer) return 0;
-      if (q.answer) return 1;
-      return 0.5 + 0.5 * (a.shown && typeof a.rate === 'number' ? applyPenalty(a.rate, a) : 0);
+    // صح أم خطأ: يكفي الحكم على العبارة، ولا يُطلب التصحيح ولا يُعرض.
+    case 'tfx': return a.v === q.answer ? 1 : 0;
     // أجب عن (ن) فقط: تحسب أفضل (ن) إجابات.
     case 'pick': {
       const fr = q.items.map((it) => gradeQuestion(it, a[it.id])).sort((x, y) => y - x);
@@ -105,9 +102,26 @@ export function gradeExam(exam, answers) {
   exam.questions.forEach((q) => {
     const helps = (answers && answers.__helps && answers.__helps[q.id]) || 0; // مساعدات بيبو لأسئلة التدريب (غير الكتابية)
     const pts = q.points || 1; const f = helps ? applyPenalty(gradeQuestion(q, answers[q.id]), { hints: helps }) : gradeQuestion(q, answers[q.id]);
-    total += pts; score += pts * f; details.push({ q, fraction: f });
+    // السؤال الذي استبعده الطالب (غير داخل بالامتحان) تُحتسب درجته كاملة.
+    const excluded = !!(answers && answers.__excl && answers.__excl[q.id]);
+    const fraction = excluded ? 1 : f;
+    total += pts; score += pts * fraction; details.push({ q, fraction, ...(excluded ? { excluded: true } : {}) });
   });
   return { score, total, percent: total ? Math.round((score / total) * 100) : 0, details };
+}
+
+// بعد تصحيح الأخطاء: الأسئلة المصحَّحة تأخذ درجتها كاملة ويُعاد حساب المجموع.
+export function withFixed(result, ids) {
+  const set = new Set(ids);
+  const details = result.details.map((d) => (set.has(d.q.id) ? { ...d, fraction: 1, fixed: true } : d));
+  const score = details.reduce((n, d) => n + (d.q.points || 1) * d.fraction, 0);
+  return { ...result, details, score, percent: result.total ? Math.round((score / result.total) * 100) : 0 };
+}
+
+// هل صُحّح الخطأ؟ الإجابة التي كتبها بيبو لا تُحسب تصحيحاً.
+export function isFixed(q, a) {
+  if (!isAnswered(a) || (a && typeof a === 'object' && a.filled)) return false;
+  return gradeQuestion(q, a && typeof a === 'object' && !Array.isArray(a) && a.hints ? { ...a, hints: 0 } : a) === 1;
 }
 
 export function correctText(q) {
@@ -117,7 +131,7 @@ export function correctText(q) {
   if (q.type === 'order') return q.items.join(' ← ');
   if (q.type === 'assemble') return q.mode === 'digits' ? groupDigits(q.answerText) : q.answerText;
   if (q.type === 'self') return q.model;
-  if (q.type === 'tfx') return q.answer ? 'صح' : `خطأ، والصواب: ${q.fix}`;
+  if (q.type === 'tfx') return q.answer ? 'صح' : 'خطأ';
   if (q.type === 'pick') return q.items.map((it, i) => `${i + 1}) ${qTitle(it)} ${correctText(it)}`).join('\n');
   return q.pairs.map((p) => `${p[0]} = ${p[1]}`).join('، ');
 }
@@ -131,7 +145,7 @@ export function answerText(q, a) {
   if (q.type === 'order') return a.map((i) => q.items[i]).join(' ← ');
   if (q.type === 'assemble') { const t = pickedTexts(q, a).join(q.mode === 'words' ? ' ' : ''); return q.mode === 'digits' ? groupDigits(t) : t; }
   if (q.type === 'self') return (a.oral ? 'أجاب شفهياً' : (a.orig !== undefined ? a.orig : a.text)) || 'لم تكتب إجابة';
-  if (q.type === 'tfx') return `${a.v === true ? 'صح' : a.v === false ? 'خطأ' : 'لم تحدد'}${(a.orig !== undefined ? a.orig : a.text) ? `، ${a.orig !== undefined ? a.orig : a.text}` : ''}`;
+  if (q.type === 'tfx') return a.v === true ? 'صح' : a.v === false ? 'خطأ' : 'لم تحدد';
   if (q.type === 'pick') {
     const done = q.items.filter((it) => isAnswered(a[it.id]));
     return done.length ? done.map((it) => `${qTitle(it)} ${answerText(it, a[it.id])}`).join('\n') : 'لم تجب';
@@ -183,13 +197,6 @@ export function isComplete(q, a) {
     if (!q.free) return false;
     return wordsOf(own(a)).length >= (q.min || minWords(q.model)) && !!a.shown && (q.free || copyAccuracy(a.text, q.model) >= PRACTICE_PASS) && typeof a.rate === 'number';
   }
-  if (q.type === 'tfx') {
-    if (a.v === undefined) return false;
-    if (a.v === true || q.answer === true) return true; // الحكم الخاطئ على عبارة صحيحة لا يحتاج تصحيحاً
-    if (a.oral) return typeof a.rate === 'number';
-    if (a.filled) return true;
-    if (a.submitted) return typeof a.rate === 'number';
-    return false;
-  }
+  if (q.type === 'tfx') return a.oral ? typeof a.rate === 'number' : a.v !== undefined;
   return q.items.filter((it) => isComplete(it, a[it.id])).length >= q.need;
 }
