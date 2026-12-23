@@ -27,6 +27,9 @@ import { P6_SCI } from './p6/p6-science';
 import M1_AR_LESSONS from './m1/m1-arabic-lessons';
 import M1_AR_EXAMS from './m1/m1-arabic-exams';
 import M1_AR_NOTES from './m1/m1-arabic-notes';
+import M1_EN_LESSONS from './m1/m1-english-lessons';
+import M1_EN_EXAMS from './m1/m1-english-exams';
+import M1_EN_NOTES from './m1/m1-english-notes';
 import M3_AR_LESSONS from './m3/m3-arabic-lessons';
 import M3_AR_EXAMS from './m3/m3-arabic-exams';
 import M3_AR_NOTES from './m3/m3-arabic-notes';
@@ -113,10 +116,17 @@ function exerciseQuestion(id, e, pages) {
   return null;
 }
 
+function extraQuestion(q, id) {
+  const base = { id, pageRef: 1, text: q.text, why: q.why };
+  if (q.type === 'written') return { ...base, type: 'self', kind: 'other', free: true, autoMatch: true, match: q.answers.join(' '), model: q.answers.join('\n'), min: 1, points: 2 };
+  if (q.type === 'essay') return { ...base, type: 'self', kind: 'essay', free: true, model: q.model, min: 10, points: 10 };
+  return { ...q, ...base, points: q.type === 'match' ? q.pairs.length : 1 };
+}
+
 // يحوّل كتاب الملفات الثلاثة (دروس، اختبارات، ملازم) إلى صيغة الشاشات.
 // لكل وحدة اختبار واحد يضم كل نماذج أسئلتها، و«اختبار الباب» هو نفسه.
-function buildBook({ id, subject, title, lessons, exams, notes }) {
-  const units = list(lessons.chapters);
+function buildBook({ id, subject, title, lessons, exams, notes, part = 1 }) {
+  const units = list(lessons.chapters).filter((u) => (u.part || 1) === part); // الجزء الثاني كتاب مستقل
   const items = units.length ? units : lessons.lessons.map((l) => ({ id: l.id, title: l.title, pages: l.pages }));
   const chapters = []; const questions = []; const monthlyExams = []; const chapterPool = {};
   items.forEach((u, n) => {
@@ -125,10 +135,13 @@ function buildBook({ id, subject, title, lessons, exams, notes }) {
     let qs = [];
     if (exams.unitExams) {
       const ex = exams.unitExams.find((x) => x.unit === u.id);
+      // الأسئلة الموضوعية المتنوعة أولاً (اختيار، صح وخطأ، فراغ، ربط، ترتيب) ثم الكتابية بترتيب مصادرها.
+      const varied = list(ex && ex.varied).map((q, i) => ({ ...q, id: `${id}-${chId}-v${i + 1}`, points: q.type === 'match' ? q.pairs.length : 1, pageRef: u.pages[0] }));
       qs = list(ex && ex.questions).map((q, i) => ({
         id: `${id}-${chId}-q${i + 1}`, type: 'self', kind: 'other', free: true, autoMatch: true, match: q.answers.join(' '), min: 1,
         points: 2, pageRef: u.pages[0], text: q.text, model: q.answers.join('\n'), why: `المصدر: ${q.source}`,
       }));
+      qs = [...varied, ...qs];
     } else {
       mine.forEach((l) => {
         list(l.exercises).forEach((e, i) => { const q = exerciseQuestion(`${id}-${l.id}-ex${i + 1}`, e, l.pages); if (q) qs.push(q); });
@@ -138,7 +151,7 @@ function buildBook({ id, subject, title, lessons, exams, notes }) {
     questions.push(...qs);
     const sums = mine.map((l) => ({ l, s: summaryOf(l, list(notes.summaries).find((x) => (x.lessonId || x.id) === l.id), notes.tables) }));
     chapters.push({
-      id: chId, semester: 1, title: u.title, pages: u.pages,
+      id: chId, semester: part, title: u.title, pages: u.pages,
       summary: {
         intro: sums.length ? sums[0].s.intro : '',
         sections: sums.flatMap(({ l, s }) => s.sections.map((x) => ({ h: sums.length > 1 ? `${l.title} — ${x.h}` : x.h, body: x.body }))),
@@ -149,13 +162,23 @@ function buildBook({ id, subject, title, lessons, exams, notes }) {
     });
     const marks = qs.reduce((sum, q) => sum + q.points, 0);
     const exam = {
-      id: `month-${chId}`, title: `اختبار ${u.title} (ص ${u.pages[0]}–${u.pages[1]})`, semester: 1,
+      id: `month-${id}-${chId}`, title: `اختبار ${u.title} (ص ${u.pages[0]}–${u.pages[1]})`, semester: part,
       durationMinutes: qs.length * 3, totalMarks: marks, passMark: Math.ceil(marks / 2), topics: [chId],
       forms: [{ key: 'A', title: '', questions: qs.map((q) => ({ ...q, topicId: chId })) }],
     };
     monthlyExams.push(exam);
     chapterPool[chId] = exam.forms[0].questions;
   });
+  // المطالعة والإنشاء (وفي الإنكليزي الإملاء أيضاً): اختبارات بعنوانها الخاص، بلا دروس ولا دمج مع القواعد.
+  list(exams.extraExams).filter((x) => (x.part || 1) === part).forEach((x) => {
+    const qs = x.items.map((q, i) => extraQuestion(q, `${id}-${x.id}-${i + 1}`));
+    const marks = qs.reduce((sum, q) => sum + q.points, 0);
+    monthlyExams.push({
+      id: `month-${id}-${x.id}`, title: `اختبار ${x.title}`, semester: part, durationMinutes: x.items.length * 3,
+      totalMarks: marks, passMark: Math.ceil(marks / 2), topics: [], forms: [{ key: 'A', title: '', questions: qs }],
+    });
+  });
+
   return { id, subject, title, chapters, questions, monthlyExams, chapterPool, keepWritten: true };
 }
 
@@ -165,7 +188,7 @@ function buildBook({ id, subject, title, lessons, exams, notes }) {
 // كل صف دالة تُستدعى عند أول طلب لكتبه فقط: مع تفعيل Metro للاستيراد الكسول (metro.config.js الاختياري) لا تُنفَّذ وحدات كتب الصفوف
 // الأخرى عند فتح التطبيق. بدونه السلوك نفسه تماماً.
 const REAL_BOOKS = {
-  m1: () => [buildBook({ id: 'm1ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M1_AR_LESSONS, exams: M1_AR_EXAMS, notes: M1_AR_NOTES })],
+  m1: () => [1, 2].map((part) => buildBook({ id: `m1ar${part}`, part, subject: 'اللغة العربية', title: `اللغة العربية: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_AR_LESSONS, exams: M1_AR_EXAMS, notes: M1_AR_NOTES })).concat(buildBook({ id: 'm1en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: M1_EN_LESSONS, exams: M1_EN_EXAMS, notes: M1_EN_NOTES })),
   m3: () => [buildBook({ id: 'm3ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M3_AR_LESSONS, exams: M3_AR_EXAMS, notes: M3_AR_NOTES })],
   m2: () => [AR1, AR2, ISL, BIO, SOC, PHY, MTH, ENG, ETH, COMP, CHEM],
   p5: () => [P5_SOC, P5_ISL, P5_MATH, P5_MEX, P5_SCI, P5_AR, P5_EN],
