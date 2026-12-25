@@ -30,9 +30,15 @@ import M1_AR_NOTES from './m1/m1-arabic-notes';
 import M1_EN_LESSONS from './m1/m1-english-lessons';
 import M1_EN_EXAMS from './m1/m1-english-exams';
 import M1_EN_NOTES from './m1/m1-english-notes';
+import M1_CH_LESSONS from './m1/m1-chemistry-lessons';
+import M1_CH_EXAMS from './m1/m1-chemistry-exams';
+import M1_CH_NOTES from './m1/m1-chemistry-notes';
 import M3_AR_LESSONS from './m3/m3-arabic-lessons';
 import M3_AR_EXAMS from './m3/m3-arabic-exams';
 import M3_AR_NOTES from './m3/m3-arabic-notes';
+import M3_EN_LESSONS from './m3/m3-english-lessons';
+import M3_EN_EXAMS from './m3/m3-english-exams';
+import M3_EN_NOTES from './m3/m3-english-notes';
 import { convertWritten } from '../../utils/assemble';
 
 const list = (x) => (Array.isArray(x) ? x : []);
@@ -78,7 +84,7 @@ function topicOf(l) {
     tip: typeof life === 'string' ? life : '',
     objectives: list(l.objectives),
     warmUp: list(l.warmUp).map((w) => ({ text: w.ask, answer: w.answer })),
-    steps: list(l.steps).map((s) => ({ title: s.title, body: s.body, eg: s.example, mistake: s.mistake, check: checkOf(s.check) })),
+    steps: list(l.steps).map((s) => ({ title: s.title, body: s.examTip ? `${s.body}\n${s.examTip}` : s.body, eg: s.example, mistake: s.mistake, check: checkOf(s.check) })),
     workedExamples: list(l.workedExamples).map(workedOf),
     realWorld: life && life.question ? life : undefined,
     guided: l.guided ? { text: 'تمارين لتثبيت الفكرة', steps: l.guided.map((g) => ({ ask: g.ask, options: g.options, hint: g.hint })) } : undefined,
@@ -127,7 +133,7 @@ function extraQuestion(q, id) {
 // لكل وحدة اختبار واحد يضم كل نماذج أسئلتها، و«اختبار الباب» هو نفسه.
 function buildBook({ id, subject, title, lessons, exams, notes, part = 1 }) {
   const units = list(lessons.chapters).filter((u) => (u.part || 1) === part); // الجزء الثاني كتاب مستقل
-  const items = units.length ? units : lessons.lessons.map((l) => ({ id: l.id, title: l.title, pages: l.pages }));
+  const items = units.length ? units : lessons.lessons.map((l) => ({ id: l.id, title: l.title, pages: l.pages, semester: l.semester }));
   const chapters = []; const questions = []; const monthlyExams = []; const chapterPool = {};
   items.forEach((u, n) => {
     const chId = `u${String(n + 1).padStart(2, '0')}`;
@@ -151,7 +157,7 @@ function buildBook({ id, subject, title, lessons, exams, notes, part = 1 }) {
     questions.push(...qs);
     const sums = mine.map((l) => ({ l, s: summaryOf(l, list(notes.summaries).find((x) => (x.lessonId || x.id) === l.id), notes.tables) }));
     chapters.push({
-      id: chId, semester: part, title: u.title, pages: u.pages,
+      id: chId, semester: u.semester || part, title: u.title, pages: u.pages,
       summary: {
         intro: sums.length ? sums[0].s.intro : '',
         sections: sums.flatMap(({ l, s }) => s.sections.map((x) => ({ h: sums.length > 1 ? `${l.title} — ${x.h}` : x.h, body: x.body }))),
@@ -162,7 +168,7 @@ function buildBook({ id, subject, title, lessons, exams, notes, part = 1 }) {
     });
     const marks = qs.reduce((sum, q) => sum + q.points, 0);
     const exam = {
-      id: `month-${id}-${chId}`, title: `اختبار ${u.title} (ص ${u.pages[0]}–${u.pages[1]})`, semester: part,
+      id: `month-${id}-${chId}`, title: `اختبار ${u.title} (ص ${u.pages[0]}–${u.pages[1]})`, semester: u.semester || part,
       durationMinutes: qs.length * 3, totalMarks: marks, passMark: Math.ceil(marks / 2), topics: [chId],
       forms: [{ key: 'A', title: '', questions: qs.map((q) => ({ ...q, topicId: chId })) }],
     };
@@ -188,8 +194,8 @@ function buildBook({ id, subject, title, lessons, exams, notes, part = 1 }) {
 // كل صف دالة تُستدعى عند أول طلب لكتبه فقط: مع تفعيل Metro للاستيراد الكسول (metro.config.js الاختياري) لا تُنفَّذ وحدات كتب الصفوف
 // الأخرى عند فتح التطبيق. بدونه السلوك نفسه تماماً.
 const REAL_BOOKS = {
-  m1: () => [1, 2].map((part) => buildBook({ id: `m1ar${part}`, part, subject: 'اللغة العربية', title: `اللغة العربية: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_AR_LESSONS, exams: M1_AR_EXAMS, notes: M1_AR_NOTES })).concat(buildBook({ id: 'm1en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: M1_EN_LESSONS, exams: M1_EN_EXAMS, notes: M1_EN_NOTES })),
-  m3: () => [buildBook({ id: 'm3ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M3_AR_LESSONS, exams: M3_AR_EXAMS, notes: M3_AR_NOTES })],
+  m1: () => [1, 2].map((part) => buildBook({ id: `m1ar${part}`, part, subject: 'اللغة العربية', title: `اللغة العربية: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_AR_LESSONS, exams: M1_AR_EXAMS, notes: M1_AR_NOTES })).concat(buildBook({ id: 'm1en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: M1_EN_LESSONS, exams: M1_EN_EXAMS, notes: M1_EN_NOTES })).concat([1, 2].map((part) => buildBook({ id: `m1ch${part}`, part, subject: 'الكيمياء', title: `الكيمياء: الفصل الدراسي ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_CH_LESSONS, exams: M1_CH_EXAMS, notes: M1_CH_NOTES }))),
+  m3: () => [buildBook({ id: 'm3ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M3_AR_LESSONS, exams: M3_AR_EXAMS, notes: M3_AR_NOTES }), buildBook({ id: 'm3en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: M3_EN_LESSONS, exams: M3_EN_EXAMS, notes: M3_EN_NOTES })],
   m2: () => [AR1, AR2, ISL, BIO, SOC, PHY, MTH, ENG, ETH, COMP, CHEM],
   p5: () => [P5_SOC, P5_ISL, P5_MATH, P5_MEX, P5_SCI, P5_AR, P5_EN],
   p6: () => [P6_SOC, P6_ISL, P6_MATH, P6_MATHEX, P6_SCI, P6_AR, P6_EN],
