@@ -69,6 +69,24 @@ import M1_BI_NOTES from './m1/m1-biology-notes';
 import M1_SO_LESSONS from './m1/m1-social-lessons';
 import M1_SO_EXAMS from './m1/m1-social-exams';
 import M1_SO_NOTES from './m1/m1-social-notes';
+import M1_CO_LESSONS from './m1/m1-computer-lessons';
+import M1_CO_EXAMS from './m1/m1-computer-exams';
+import M1_CO_NOTES from './m1/m1-computer-notes';
+import M1_ET_LESSONS from './m1/m1-ethics-lessons';
+import M1_ET_EXAMS from './m1/m1-ethics-exams';
+import M1_ET_NOTES from './m1/m1-ethics-notes';
+import M1_IS_LESSONS from './m1/m1-islamic-lessons';
+import M1_IS_EXAMS from './m1/m1-islamic-exams';
+import M1_IS_NOTES from './m1/m1-islamic-notes';
+import H4_AR_LESSONS from './h4/h4-arabic-lessons';
+import H4_AR_EXAMS from './h4/h4-arabic-exams';
+import H4_AR_NOTES from './h4/h4-arabic-notes';
+import H4_EN_LESSONS from './h4/h4-english-lessons';
+import H4_EN_EXAMS from './h4/h4-english-exams';
+import H4_EN_NOTES from './h4/h4-english-notes';
+import H4_IS_LESSONS from './h4/h4-islamic-lessons';
+import H4_IS_EXAMS from './h4/h4-islamic-exams';
+import H4_IS_NOTES from './h4/h4-islamic-notes';
 import { convertWritten } from '../../utils/assemble';
 
 const list = (x) => (Array.isArray(x) ? x : []);
@@ -163,7 +181,7 @@ function extraQuestion(q, id) {
 // لكل وحدة اختبار واحد يضم كل نماذج أسئلتها، و«اختبار الباب» هو نفسه.
 function buildBook({ id, subject, title, lessons, exams, notes, part = 1 }) {
   const units = list(lessons.chapters).filter((u) => (u.part || 1) === part); // الجزء الثاني كتاب مستقل
-  const items = units.length ? units : lessons.lessons.map((l) => ({ id: l.id, title: l.title, pages: l.pages, semester: l.semester }));
+  const items = units.length ? units : lessons.lessons.filter((l) => (l.part || 1) === part).map((l) => ({ id: l.id, title: l.title, pages: l.pages, semester: l.semester }));
   const chapters = []; const questions = []; const monthlyExams = []; const chapterPool = {};
   items.forEach((u, n) => {
     const chId = `u${String(n + 1).padStart(2, '0')}`;
@@ -218,13 +236,26 @@ function buildBook({ id, subject, title, lessons, exams, notes, part = 1 }) {
   return { id, subject, title, chapters, questions, monthlyExams, chapterPool, keepWritten: true };
 }
 
+const M1_MORE = () => [
+  ['m1is', 'التربية الإسلامية', 'القرآن الكريم والتربية الإسلامية', M1_IS_LESSONS, M1_IS_EXAMS, M1_IS_NOTES],
+  ['m1co', 'الحاسوب', 'الحاسوب', M1_CO_LESSONS, M1_CO_EXAMS, M1_CO_NOTES],
+  ['m1et', 'التربية الأخلاقية', 'التربية الأخلاقية', M1_ET_LESSONS, M1_ET_EXAMS, M1_ET_NOTES],
+].flatMap(([id, subject, title, lessons, exams, notes]) => [1, 2].map((part) => buildBook({ id: `${id}${part}`, part, subject, title: `${title}: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons, exams, notes })));
+
+const H4_BOOKS = () => [
+  ...[1, 2].map((part) => buildBook({ id: `h4ar${part}`, part, subject: 'اللغة العربية', title: `اللغة العربية: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: H4_AR_LESSONS, exams: H4_AR_EXAMS, notes: H4_AR_NOTES })),
+  buildBook({ id: 'h4en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: H4_EN_LESSONS, exams: H4_EN_EXAMS, notes: H4_EN_NOTES }),
+  buildBook({ id: 'h4is1', subject: 'التربية الإسلامية', title: 'القرآن الكريم والتربية الإسلامية', lessons: H4_IS_LESSONS, exams: H4_IS_EXAMS, notes: H4_IS_NOTES }),
+];
+
 // كتب حقيقية لكل صف تُضاف هنا. الصفوف التي ليس لها كتب حقيقية تعرض الكتب التجريبية.
 // كتب m2 وp6 ملف واحد مكتفٍ بنفسه (الملخصات والدروس والأسئلة داخله) يستورد أدوات الأسئلة من '../qhelp' فقط.
 // الاستثناءان: كتاب الحاسوب COMP يستورد m2-computer-summaries، وكتب p5 تستورد p5-<المادة>-summaries من مجلدها.
 // كل صف دالة تُستدعى عند أول طلب لكتبه فقط: مع تفعيل Metro للاستيراد الكسول (metro.config.js الاختياري) لا تُنفَّذ وحدات كتب الصفوف
 // الأخرى عند فتح التطبيق. بدونه السلوك نفسه تماماً.
 const REAL_BOOKS = {
-  m1: () => [1, 2].map((part) => buildBook({ id: `m1ar${part}`, part, subject: 'اللغة العربية', title: `اللغة العربية: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_AR_LESSONS, exams: M1_AR_EXAMS, notes: M1_AR_NOTES })).concat(buildBook({ id: 'm1en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: M1_EN_LESSONS, exams: M1_EN_EXAMS, notes: M1_EN_NOTES })).concat([1, 2].map((part) => buildBook({ id: `m1ch${part}`, part, subject: 'الكيمياء', title: `الكيمياء: الفصل الدراسي ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_CH_LESSONS, exams: M1_CH_EXAMS, notes: M1_CH_NOTES }))).concat(buildBook({ id: 'm1ph', subject: 'الفيزياء', title: 'الفيزياء', lessons: M1_PH_LESSONS, exams: M1_PH_EXAMS, notes: M1_PH_NOTES })).concat(buildBook({ id: 'm1ma', subject: 'الرياضيات', title: 'الرياضيات', lessons: M1_MA_LESSONS, exams: M1_MA_EXAMS, notes: M1_MA_NOTES })).concat([buildBook({ id: 'm1bi', subject: 'الأحياء', title: 'الأحياء', lessons: M1_BI_LESSONS, exams: M1_BI_EXAMS, notes: M1_BI_NOTES }), ...[1, 2].map((part) => buildBook({ id: `m1so${part}`, part, subject: 'الاجتماعيات', title: `الاجتماعيات: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_SO_LESSONS, exams: M1_SO_EXAMS, notes: M1_SO_NOTES }))]),
+  h4: H4_BOOKS,
+  m1: () => [1, 2].map((part) => buildBook({ id: `m1ar${part}`, part, subject: 'اللغة العربية', title: `اللغة العربية: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_AR_LESSONS, exams: M1_AR_EXAMS, notes: M1_AR_NOTES })).concat(buildBook({ id: 'm1en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: M1_EN_LESSONS, exams: M1_EN_EXAMS, notes: M1_EN_NOTES })).concat([1, 2].map((part) => buildBook({ id: `m1ch${part}`, part, subject: 'الكيمياء', title: `الكيمياء: الفصل الدراسي ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_CH_LESSONS, exams: M1_CH_EXAMS, notes: M1_CH_NOTES }))).concat(buildBook({ id: 'm1ph', subject: 'الفيزياء', title: 'الفيزياء', lessons: M1_PH_LESSONS, exams: M1_PH_EXAMS, notes: M1_PH_NOTES })).concat(buildBook({ id: 'm1ma', subject: 'الرياضيات', title: 'الرياضيات', lessons: M1_MA_LESSONS, exams: M1_MA_EXAMS, notes: M1_MA_NOTES })).concat([buildBook({ id: 'm1bi', subject: 'الأحياء', title: 'الأحياء', lessons: M1_BI_LESSONS, exams: M1_BI_EXAMS, notes: M1_BI_NOTES }), ...[1, 2].map((part) => buildBook({ id: `m1so${part}`, part, subject: 'الاجتماعيات', title: `الاجتماعيات: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_SO_LESSONS, exams: M1_SO_EXAMS, notes: M1_SO_NOTES }))]).concat(M1_MORE()),
   m3: () => [buildBook({ id: 'm3is1', subject: 'التربية الإسلامية', title: 'القرآن الكريم والتربية الإسلامية', lessons: M3_IS_LESSONS, exams: M3_IS_EXAMS, notes: M3_IS_NOTES }), buildBook({ id: 'm3so1', subject: 'الاجتماعيات', title: 'الاجتماعيات', lessons: M3_SO_LESSONS, exams: M3_SO_EXAMS, notes: M3_SO_NOTES }), buildBook({ id: 'm3bi1', subject: 'الأحياء', title: 'الإنسان وصحته', lessons: M3_BI_LESSONS, exams: M3_BI_EXAMS, notes: M3_BI_NOTES }), buildBook({ id: 'm3ma1', subject: 'الرياضيات', title: 'الرياضيات', lessons: M3_MA_LESSONS, exams: M3_MA_EXAMS, notes: M3_MA_NOTES }), buildBook({ id: 'm3ph1', subject: 'الفيزياء', title: 'الفيزياء', lessons: M3_PH_LESSONS, exams: M3_PH_EXAMS, notes: M3_PH_NOTES }), buildBook({ id: 'm3ch1', subject: 'الكيمياء', title: 'الكيمياء', lessons: M3_CH_LESSONS, exams: M3_CH_EXAMS, notes: M3_CH_NOTES }), buildBook({ id: 'm3ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M3_AR_LESSONS, exams: M3_AR_EXAMS, notes: M3_AR_NOTES }), buildBook({ id: 'm3en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: M3_EN_LESSONS, exams: M3_EN_EXAMS, notes: M3_EN_NOTES })],
   m2: () => [AR1, AR2, ISL, BIO, SOC, PHY, MTH, ENG, ETH, COMP, CHEM],
   p5: () => [P5_SOC, P5_ISL, P5_MATH, P5_MEX, P5_SCI, P5_AR, P5_EN],
