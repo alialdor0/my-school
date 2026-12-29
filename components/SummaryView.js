@@ -1,4 +1,5 @@
 // شاشة ملخص الباب: تُستعمل من المكتبة ومن مركز الأخطاء والنتائج ومسار الإنقاذ وغيرها.
+import GuideView from './GuideView';
 import { announce } from '../utils/announce';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -48,6 +49,7 @@ export default function SummaryView({ bookId, chapterId, onBack, onStart, backLa
   const [lessonOn, setLessonOn] = useState(!!startInLesson); // دروس الباب بالخطوات (إن وُجدت)
   const scrollRef = useRef(null); const ys = useRef({});
   const [breakTip, setBreakTip] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   // اقتراح استراحة بعد 15 دقيقة من القراءة المتواصلة في هذه الشاشة.
   useEffect(() => {
     const t = setTimeout(() => { setBreakTip(true); announce('قرأت 15 دقيقة. يحسن أن تأخذ استراحة قصيرة.'); }, 15 * 60 * 1000);
@@ -127,6 +129,7 @@ export default function SummaryView({ bookId, chapterId, onBack, onStart, backLa
     Alert.alert('مفكرتي', 'أُضيف التعريف إلى مفكرتي.');
   };
 
+  if (guideOpen) return <GuideView title={`${book.title} • ملزمة الدرس`} chapters={[ch]} questions={book.questions} busy={guideBusy} onExport={shareGuide} onClose={() => setGuideOpen(false)} />;
   return (
     <View style={{ flex: 1 }}>
     {breakTip ? (
@@ -188,7 +191,7 @@ export default function SummaryView({ bookId, chapterId, onBack, onStart, backLa
           <Btn title={savedLearn ? '✓ محفوظة في مفكرتي' : 'احفظ في مفكرتي'} disabled={!learn.trim() || savedLearn} onPress={saveLearn} />
         </Card>
       ) : null}
-      {guideQs.length ? <Btn title={guideBusy ? 'جارٍ إنشاء الملزمة…' : 'ملزمة الدرس (PDF)'} kind="outline" disabled={guideBusy} onPress={shareGuide} /> : null}
+      {guideQs.length ? <Btn title="📒 افتح ملزمة الدرس" kind="outline" onPress={() => setGuideOpen(true)} /> : null}
       {ch.lesson ? <Btn title="تعلّم الباب خطوة بخطوة ثم تمرّن" onPress={() => setLessonOn(true)} /> : null}
       {exam.questions.length ? <Btn title={`اختبر نفسك (الصفحات ${ch.pages[0]} إلى ${ch.pages[1]})`} kind="outline" onPress={() => onStart(exam)} /> : null}
       <Btn title={backLabel} kind="outline" onPress={onBack} />

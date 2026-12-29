@@ -36,7 +36,6 @@ export default function WriteHelper({ q, model, text, numeric, defer, bankOpen, 
         </View>
       ) : null}
       {bank && !bankOpen ? <Btn title={`🧩 كوّن الإجابة من بنك الكلمات (خصم ${Math.round(BANK_HINTS * HINT_COST * 100)}٪)`} kind="outline" onPress={onOpenBank} /> : null}
-      {!numeric && !defer ? <Txt size={13} color={theme.sub}>🎤 تعبت من الكتابة؟ استعمل زر المايكروفون في لوحة المفاتيح إن وُجد، وتكلّم بإجابتك.</Txt> : null}
     </View>
   );
 }
