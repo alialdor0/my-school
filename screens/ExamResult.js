@@ -24,7 +24,7 @@ import { Btn, Card, Chip, Collapsible, Row, Txt } from '../components/UI';
 
 const tomorrowKey = () => ymd(addDays(new Date(), 1));
 
-export default function ExamResult({ exam, result, answers, onRetry, onFix, onExit, onOpenChapter, onOpenPage, onOpenRescue, onOpenErrors, onOpenLesson, lessonWeak, seenIds = [] }) {
+export default function ExamResult({ exam, result, answers, onRetry, onFix, onExit, onOpenChapter, onOpenPage, onOpenRescue, onOpenErrors, onOpenLesson, lessonWeak, seenIds = [], retakeCount = 0, retakeCounts = false, onReveal }) {
   const { theme, gradeId, patchGrade, user, settings } = useApp();
   const nm = callName(user, settings);
   const [laterDone, setLaterDone] = useState(false);
@@ -32,11 +32,9 @@ export default function ExamResult({ exam, result, answers, onRetry, onFix, onEx
   const pass = result.percent >= PASS_MARK;
   const wrong = result.details.filter((d) => d.fraction < 1);
   const full = result.details.length - wrong.length;
-  // أسئلة يمكن تصحيحها للدرجة: لم تظهر إجابتها بعد. بعد كشف الإجابات يُغلق التصحيح.
-  const fixable = wrong.filter((d) => !seenIds.includes(d.q.id));
   const [revealed, setRevealed] = useState(false);
   const [showRight, setShowRight] = useState(false);
-  const showAll = revealed || !onFix || !fixable.length;
+  const showAll = revealed || !retakeCount;
   const rightOnes = result.details.filter((d) => d.fraction >= 1);
   const solution = (q) => (
     <View style={{ marginTop: 8 }}>
@@ -84,7 +82,6 @@ export default function ExamResult({ exam, result, answers, onRetry, onFix, onEx
         <Txt size={34} color={theme.accentText} accessibilityLabel={starsLabel(starsFor(result.percent))} style={{ textAlign: 'center', marginTop: 2 }}>{starsText(starsFor(result.percent))}</Txt>
         <Txt size={20} weight="700" color={pass ? theme.primary : theme.danger} style={{ textAlign: 'center', marginTop: 6 }}>{pass ? 'ناجح' : 'لم تبلغ حد النجاح بعد'}</Txt>
         <Txt color={theme.sub} style={{ textAlign: 'center', marginTop: 6 }}>{`إجابات صحيحة كاملة: ${full} من ${result.details.length}`}</Txt>
-        {result.seconds ? <Txt color={theme.sub} style={{ textAlign: 'center', marginTop: 4 }}>{`الزمن المستغرق: ${fmtTime(result.seconds)}`}</Txt> : null}
         {result.gems > 0 ? <Txt color={theme.primary} weight="700" style={{ textAlign: 'center', marginTop: 6 }}>{`كسبت ${result.gems} جواهر`}</Txt> : null}
         {confidenceLines(result.conf, callTag(nm)).length ? (
           <View style={{ marginTop: 10, alignSelf: 'stretch' }}>
@@ -97,18 +94,13 @@ export default function ExamResult({ exam, result, answers, onRetry, onFix, onEx
       </Card>
       </Celebrate>
       {(exam && exam.kind === 'oral') || result.details.some((d) => d.q && d.q.type === 'self') ? (
-        <Card><Txt color={theme.sub} size={14}>هذه النتيجة للتدريب فقط وليست درجة مدرسية رسمية، لأن بعض الأسئلة قيّمتها بنفسك أو قيّمها ولي أمرك.</Txt></Card>
+        <Txt color={theme.sub} size={14}>نتيجة تدريبية، ليست درجة رسمية.</Txt>
       ) : null}
       {assist.questions ? (
-        <BiboMsg color={theme.danger} text={`ساعدتك في ${assist.questions} من الأسئلة${assist.hints ? ` (مساعدات: ${assist.hints})` : ''}${assist.filled ? ` (كتابة كاملة: ${assist.filled})` : ''}، وخُصم ذلك من درجتك. لا بأس، المهم أن تتعلم من الإجابة.`} />
+        <BiboMsg color={theme.danger} text={`استعنت بي في ${assist.questions} من الأسئلة.`} />
       ) : null}
-      {onFix && !revealed && fixable.length ? <Btn title={`✏️ صحّح أخطاءك (${fixable.length}) وخذ درجتها كاملة`} onPress={onFix} /> : null}
-      {!showAll ? (
-        <View>
-          <Btn title="👁 أظهر الإجابات الصحيحة" kind="outline" onPress={() => { setRevealed(true); setOpenSec({ ...sec, wrong: true }); }} />
-          <Txt size={14} color={theme.sub}>صحّح أولاً إن أردت الدرجة؛ بعد كشف الإجابات يُغلق التصحيح.</Txt>
-        </View>
-      ) : null}
+      {retakeCount ? <Btn title={`🔁 أعد أسئلة الخطأ (${retakeCount})${retakeCounts ? ' وخذ درجتها' : ''}`} onPress={onFix} /> : null}
+      {!showAll && wrong.length ? <Btn title="👁 أظهر الإجابات" kind="outline" onPress={() => { setRevealed(true); if (onReveal) onReveal(wrong.map((d) => d.q.id)); setOpenSec({ ...sec, wrong: true }); }} /> : null}
       {result.details.some((d) => d.excluded) ? <Card><Txt color={theme.sub}>{`أسئلة مستبعدة احتُسبت كاملة: ${result.details.filter((d) => d.excluded).length}`}</Txt></Card> : null}
       {result.journey ? <JourneyCard j={result.journey} /> : null}
       {rescueDone ? <Card><Txt weight="700">انتهى الاختبار القصير. افتح «مسار تحسين الدرجة» لترى مقدار تحسنك.</Txt></Card> : null}
@@ -116,22 +108,12 @@ export default function ExamResult({ exam, result, answers, onRetry, onFix, onEx
       <Card style={{ borderColor: theme.primary, borderWidth: 2 }}>
         <Txt size={13} color={theme.sub} accessibilityRole="header">الخطوة التالية</Txt>
         <Txt size={20} weight="800" style={{ marginTop: 2 }}>{plan.main.title}</Txt>
-        <Txt color={theme.sub} style={{ marginTop: 4 }}>{plan.say}</Txt>
         {plan.main.action === 'rescue' && laterDone ? <Txt weight="700" color={theme.primary} style={{ marginTop: 6 }}>حفظنا المسار لتبدأه غداً.</Txt> : (
           <View>
             <Btn title={plan.main.cta} onPress={() => doAction(plan.main.action)} />
             {plan.main.action === 'rescue' ? <Btn title="لاحقاً" kind="outline" onPress={() => startRescue(true)} /> : null}
           </View>
         )}
-        <Txt weight="800" style={{ marginTop: 12 }}>خطة بيبو القصيرة</Txt>
-        {plan.steps.map((st, i) => (
-          <View key={i} style={{ marginTop: 6 }}>
-            <Txt>{`${i + 1}. ${st.text}`}</Txt>
-            {st.action === 'lesson' && plan.main.action !== 'lesson' && onOpenLesson ? <Row><Chip label="ابدأ الدرس" onPress={() => doAction('lesson')} /></Row> : null}
-            {st.action === 'errors' && plan.main.action !== 'errors' && onOpenErrors ? <Row><Chip label="افتح مراجعة الأخطاء" onPress={() => doAction('errors')} /></Row> : null}
-            {st.action === 'chapter' && weak[0] && weak[0].qid && onOpenChapter ? <Row><Chip label="افتح ملخص الباب" onPress={() => doAction('chapter')} /></Row> : null}
-          </View>
-        ))}
       </Card>
 
       {report.length ? (
@@ -149,7 +131,7 @@ export default function ExamResult({ exam, result, answers, onRetry, onFix, onEx
         </Collapsible>
       ) : null}
 
-      <Collapsible title={`مراجعة الأخطاء (${wrong.length})`} icon="📝" sub={wrong.length ? 'أُضيفت إلى مفكرتي وإلى مركز مراجعة الأخطاء' : 'لا توجد أخطاء. أحسنت!'} open={sec.wrong} onToggle={() => toggleSec('wrong')}>
+      <Collapsible title={`أخطاؤك (${wrong.length})`} icon="📝" open={sec.wrong} onToggle={() => toggleSec('wrong')}>
         {wrong.map(({ q }) => (
           <Card key={q.id}>
             <Txt weight="700">{qTitle(q)}</Txt>
@@ -160,7 +142,7 @@ export default function ExamResult({ exam, result, answers, onRetry, onFix, onEx
         ))}
       </Collapsible>
       {rightOnes.length ? (
-        <Collapsible title={`إجاباتك الصحيحة وشرحها (${rightOnes.length})`} icon="✅" sub="راجع لماذا كانت صحيحة" open={showRight} onToggle={() => setShowRight(!showRight)}>
+        <Collapsible title={`إجاباتك الصحيحة وشرحها (${rightOnes.length})`} icon="✅" open={showRight} onToggle={() => setShowRight(!showRight)}>
           {showRight ? rightOnes.map(({ q }) => <Card key={q.id}><Txt weight="700">{qTitle(q)}</Txt>{solution(q)}</Card>) : null}
         </Collapsible>
       ) : null}

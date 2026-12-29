@@ -1,4 +1,5 @@
 // مركز مراجعة الأخطاء: كل سؤال أخطأ فيه الطالب، بتصفية حسب المادة والباب والتاريخ، وإعادة المحاولة وتحديد الإتقان.
+import { MAX_HEARTS, heartsNow } from '../utils/hearts';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
@@ -13,10 +14,11 @@ import { ActionGrid, Back, Bar, Btn, Card, Chip, Collapsible, Empty, H, Row, Sec
 
 const RANGES = [['all', 'كل الأوقات'], ['today', 'اليوم'], ['week', 'آخر 7 أيام'], ['month', 'آخر 30 يوماً']];
 const STATUS = [['open', 'لم أتقنها'], ['done', 'أتقنتها'], ['all', 'الكل']];
-const GROUPS = [['chapter', 'الباب'], ['type', 'نوع السؤال'], ['recent', 'الأحدث']];
+const GROUPS = [['chapter', 'الباب'], ['type', 'نوع السؤال'], ['recent', 'الأحدث']]; // داخل كل قسم: الأكثر تكراراً أولاً
 const dmy = (iso) => { const d = new Date(iso); return `${d.getDate()}/${d.getMonth() + 1}`; };
 
-export default function Errors({ onBack, onStart, onOpenChapter }) {
+export default function Errors({ onBack, onStart: startExam, onOpenChapter }) {
+  const onStart = (exam) => startExam({ ...exam, review: true }); // مراجعة: تعيد القلوب
   const { theme, gradeId, progress, patchGrade } = useApp();
   const errors = (progress[gradeId] && progress[gradeId].errors) || {};
   const [subject, setSubject] = useState('all');
@@ -29,6 +31,7 @@ export default function Errors({ onBack, onStart, onOpenChapter }) {
   const [limit, setLimit] = useState(30); // نعرض 30 سؤالاً في كل مرة حتى لا تُرسم مئات البطاقات دفعة واحدة
   const idx = qIndex(gradeId);
   const stats = errorStats(errors);
+  const hearts = heartsNow((progress[gradeId] || {}).hearts).n;
 
   const all = useMemo(() => Object.keys(errors).map((id) => ({ id, e: errors[id], h: idx.byId[id] })).filter((r) => r.h), [errors, gradeId]);
   const subjects = [...new Set(all.map((r) => r.h.subject))];
@@ -41,7 +44,7 @@ export default function Errors({ onBack, onStart, onOpenChapter }) {
     && (chapter === 'all' || (r.h.ch && `${r.h.book.id}:${r.h.ch.id}` === chapter))
     && (!since || new Date(r.e.last) >= since)
     && (status === 'all' || (status === 'open' ? !r.e.m : r.e.m)))
-    .sort((a, b) => String(b.e.last).localeCompare(String(a.e.last)));
+    .sort((a, b) => (groupBy === 'recent' ? 0 : (b.e.w - a.e.w)) || String(b.e.last).localeCompare(String(a.e.last)));
   const openRows = rows.filter((r) => !r.e.m);
   const nowIso = new Date().toISOString();
   const dueAll = dueIds(errors, nowIso).filter((id) => idx.byId[id]);
@@ -74,6 +77,10 @@ export default function Errors({ onBack, onStart, onOpenChapter }) {
     <ScrollView contentContainerStyle={{ padding: 20 }}>
       <Back onPress={onBack} label="رجوع إلى الرئيسية" />
       <Txt size={26} weight="800" accessibilityRole="header" style={{ marginBottom: 8 }}>مركز مراجعة الأخطاء</Txt>
+      <Card>
+        <Txt size={20}>{'❤️'.repeat(hearts) + '🤍'.repeat(MAX_HEARTS - hearts)}</Txt>
+        {hearts < MAX_HEARTS ? <Txt color={theme.sub}>كل خطأ تصححه في المراجعة يعيد لك قلباً.</Txt> : null}
+      </Card>
       <Card>
         <Txt weight="700">{`أتقنت ${stats.mastered} من ${stats.total} أخطاء`}</Txt>
         <Bar percent={stats.percent} label="نسبة التحسن" />

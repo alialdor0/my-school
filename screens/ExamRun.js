@@ -1,3 +1,8 @@
+import ExamTools from '../components/ExamTools';
+import { thinkLine } from '../utils/biboHelp';
+import { erasable, toolsOf } from '../utils/tools';
+import { MAX_HEARTS, changeHearts, heartsNow, isReviewExam, minutesToNext } from '../utils/hearts';
+import { newShuffle } from '../utils/salt';
 import useKeyboardOpen from '../components/useKeyboardOpen';
 import React, { useEffect, useRef, useState } from 'react';
 import { announce } from '../utils/announce';
@@ -26,7 +31,7 @@ import FadeIn from '../components/FadeIn';
 import BiboIcon from '../components/BiboIcon';
 import ExamIntro from '../components/ExamIntro';
 import FeatherPop from '../components/FeatherPop';
-import { Btn, Card, Chip, Row, Txt } from '../components/UI';
+import { Btn, Card, Chip, Row, Txt, Field } from '../components/UI';
 import ExamResult from './ExamResult';
 import FixMistakes from '../components/FixMistakes';
 import AnswerBlock from '../components/AnswerBlock';
@@ -43,7 +48,17 @@ const sectionFor = (gradeId, q) => {
 
 export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpenRescue, onOpenErrors, onOpenLesson, initialAnswers, finishAtOnce, elapsedSecs }) {
   const keyboard = useKeyboardOpen();
-  const { theme, gradeId, progress, patchGrade, settings, updateSettings, user } = useApp();
+  const { theme, gradeId, progress, patchGrade, settings, updateSettings, user, inv, spendTool } = useApp();
+  useState(() => newShuffle()); // ترتيب خيارات جديد لكل محاولة
+  const [practiced, setPracticed] = useState([]);   // أخطاء صُححت بعد النتيجة
+  const [shownIds, setShownIds] = useState([]);     // أسئلة كُشفت إجابتها بعد النتيجة
+  const [erased, setErased] = useState({});         // ما محته الممحاة لكل سؤال
+  const [marked, setMarked] = useState({});         // أسئلة استُعمل عليها القلم الفسفوري
+  const [draftOpen, setDraftOpen] = useState({});   // مسودة القلم لكل سؤال
+  const [drafts, setDrafts] = useState({});
+  const review = isReviewExam(exam);
+  const hearts = heartsNow((progress[gradeId] || {}).hearts).n;
+  const moveHearts = (d) => patchGrade(gradeId, (gp) => ({ hearts: changeHearts(gp.hearts, d) }));
   const nm = callName(user, settings);
   const [flags, setFlags] = useState({});
   const [navOpen, setNavOpen] = useState(false);
@@ -79,6 +94,7 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
     setChecked((c) => ({ ...c, [q.id]: ok ? 'ok' : 'bad' }));
     const now = liveFeathers(qs, answers, idx); const gain = now.total - liveFeathers(qs, answers, idx - 1).total;
     if (ok) successCombo(now.streak || 1); else fail();
+    if (!ok && !review) moveHearts(-1); // في المراجعة لا تنقص القلوب
     if (gain > 0) setPop({ gain, k: Date.now(), q: q.id }); else setPop(null);
     announce(ok ? `إجابة صحيحة${gain > 0 ? `. ${gain} ريش${now.streak >= 3 ? `، وسلسلة ${now.streak}` : ''}` : ''}` : 'إجابة خاطئة');
   };
@@ -146,6 +162,9 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
       }
       return out;
     });
+    // القلوب: المراجعة تعيد قلباً لكل جواب صحيح، والرسوب في الموقّت يأخذ قلباً.
+    if (review) moveHearts(correct);
+    else if (timed && r.percent < PASS_MARK) moveHearts(-1);
     setResult({ ...r, partial, conf: confSum, gems: gems + masteredGems, seconds, journey: jr });
     announce(`انتهى الاختبار. نتيجتك ${r.percent} من 100`);
   };
@@ -198,17 +217,20 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
   };
 
   const start = () => { endAt.current = Date.now() + (exam.minutes || 0) * 60000; startedAt.current = Date.now(); setLeft(timed ? exam.minutes * 60 : null); setStarted(true); };
-  if (!started) return <ExamIntro exam={exam} quest={quest} lastBest={lastBest} level={levelOf((progress[gradeId] || {}).feathers || 0)} lessonTarget={lessonTarget} onOpenLesson={onOpenLesson} onStart={start} onExit={onExit} />;
+  const seenNow = [...shownIds, ...(timed ? [] : qs.filter((x) => checked[x.id] || (answers[x.id] && (answers[x.id].submitted || answers[x.id].shown))).map((x) => x.id))];
+  const toRetake = result ? result.details.filter((d) => d.fraction < 1 && !practiced.includes(d.q.id)).map((d) => d.q) : [];
+  // التدريب يتوقف حين تنفد القلوب؛ الموقّت والمراجعة والدروس مفتوحة دائماً.
+  const locked = !timed && !review && exam.kind !== 'oral' && hearts === 0;
+  if (!started) return <ExamIntro exam={exam} hearts={hearts} locked={locked} waitMin={minutesToNext((progress[gradeId] || {}).hearts)} onReview={onOpenErrors} quest={quest} lastBest={lastBest} level={levelOf((progress[gradeId] || {}).feathers || 0)} lessonTarget={lessonTarget} onOpenLesson={onOpenLesson} onStart={start} onExit={onExit} />;
   if (result && fixing) {
-    const seen = timed ? {} : checked;
-    const wrongQs = result.details.filter((d) => d.fraction < 1 && !seen[d.q.id] && !(!timed && answers[d.q.id] && (answers[d.q.id].submitted || answers[d.q.id].shown))).map((d) => d.q);
-    return <FixMistakes questions={wrongQs} onDone={(ids) => { applyFixed(ids); setFixing(false); }} />;
+    return <FixMistakes questions={toRetake} onRight={() => moveHearts(1)} onDone={(ids) => {
+      applyFixed(ids.filter((id) => !seenNow.includes(id))); // ما لم تُكشف إجابته تُحتسب درجته
+      setPracticed((p) => [...p, ...ids]); setFixing(false);
+    }} />;
   }
   if (result) {
-    // ما ظهرت إجابته أثناء التدريب لا يُمنح درجة التصحيح بعد ذلك.
-    const seenIds = timed ? [] : qs.filter((x) => checked[x.id] || (answers[x.id] && (answers[x.id].submitted || answers[x.id].shown))).map((x) => x.id);
-    return <ExamResult seenIds={seenIds} onFix={exam.kind === 'oral' ? null : () => setFixing(true)} exam={exam} result={result} answers={answers} onExit={onExit} onOpenChapter={onOpenChapter} onOpenPage={onOpenPage} onOpenRescue={onOpenRescue} onOpenErrors={onOpenErrors} onOpenLesson={onOpenLesson} lessonWeak={exam.kind === 'oral' ? null : lessonForWeakness(gradeId, result.details)}
-      onRetry={exam.kind === 'oral' ? null : () => { saved.current = false; endAt.current = Date.now() + (exam.minutes || 0) * 60000; startedAt.current = Date.now(); setLeft(timed ? exam.minutes * 60 : null); setAnswers({}); setChecked({}); setFlags({}); setPop(null); setNavOpen(false); setIdx(0); setResult(null); }} />;
+    return <ExamResult retakeCount={exam.kind === 'oral' ? 0 : toRetake.length} retakeCounts={toRetake.some((x) => !seenNow.includes(x.id))} seenIds={seenNow} onReveal={(ids) => setShownIds((s) => [...s, ...ids])} onFix={() => setFixing(true)} exam={exam} result={result} answers={answers} onExit={onExit} onOpenChapter={onOpenChapter} onOpenPage={onOpenPage} onOpenRescue={onOpenRescue} onOpenErrors={onOpenErrors} onOpenLesson={onOpenLesson} lessonWeak={exam.kind === 'oral' ? null : lessonForWeakness(gradeId, result.details)}
+      onRetry={exam.kind === 'oral' || (!timed && !review && hearts === 0) ? null : () => { newShuffle(); setPracticed([]); setShownIds([]); setErased({}); setMarked({}); setDraftOpen({}); setDrafts({}); saved.current = false; endAt.current = Date.now() + (exam.minutes || 0) * 60000; startedAt.current = Date.now(); setLeft(timed ? exam.minutes * 60 : null); setAnswers({}); setChecked({}); setFlags({}); setPop(null); setNavOpen(false); setIdx(0); setResult(null); }} />;
   }
   const last = idx === qs.length - 1;
   const tone = timerTone(left, (exam.minutes || 0) * 60) === 'danger' ? theme.danger : timerTone(left, (exam.minutes || 0) * 60) === 'warn' ? theme.accent : theme.primary;
@@ -241,6 +263,25 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
     const lines = helpLines(q, nn, hctx);
     announce(`بيبو: ${lines[lines.length - 1]}`);
   };
+  // الأدوات: false تعني ظاهرة لكنها لا تفيد في هذا السؤال.
+  const gone = [...eliminatedFor(q, helpN), ...(erased[q.id] || [])];
+  const usable = {
+    pencil: !draftOpen[q.id],
+    ...(timed ? { hourglass: true } : {
+      eraser: !mark && erasable(q, gone) !== null,
+      marker: !mark && !marked[q.id] && (q.type === 'tf' || Number.isInteger(q.pageRef)),
+    }),
+  };
+  const useTool = (id) => {
+    if (!(toolsOf(inv)[id] > 0)) return;
+    spendTool(id);
+    if (id === 'eraser') {
+      const i = erasable(q, gone);
+      setErased((e) => ({ ...e, [q.id]: [...(e[q.id] || []), i] }));
+      if (answers[q.id] === i) setAnswers((a) => ({ ...a, [q.id]: undefined }));
+      announce('مُحي خيار خاطئ');
+    } else if (id === 'marker') { setMarked((m) => ({ ...m, [q.id]: true })); } else if (id === 'pencil') { setDraftOpen((d) => ({ ...d, [q.id]: true })); } else if (id === 'hourglass') { endAt.current += 120000; setLeft((l) => l + 120); announce('أضيفت دقيقتان'); }
+  };
   return (
     <View style={{ flex: 1 }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 }}>
@@ -248,12 +289,11 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
           <Pressable accessibilityRole="button" accessibilityLabel="خروج من الاختبار" onPress={confirmExit} style={{ minWidth: 48, minHeight: 44, justifyContent: 'center' }}><Txt color={theme.danger} weight="700">✕ خروج</Txt></Pressable>
           <View accessible accessibilityRole="header" accessibilityLabel={`${nm ? `${nm}، ` : ''}${exam.subject ? `${exam.subject}، ` : ''}سؤال ${idx + 1} من ${qs.length}`} style={{ alignItems: 'center' }}>
             <Txt weight="800" size={17}>{`سؤال ${idx + 1} من ${qs.length}`}</Txt>
-            {nm || exam.subject ? <Txt size={12} color={theme.sub}>{`${nm ? `تمرين ${nm}` : ''}${nm && exam.subject ? ' • ' : ''}${exam.subject ? `${subjectEmoji(exam.subject)} ${exam.subject}` : ''}`}</Txt> : null}
           </View>
           {timed ? (settings.hideTimer
             ? <Pressable accessibilityRole="button" accessibilityLabel="أظهر المؤقت" onPress={() => updateSettings({ hideTimer: false })} style={{ minHeight: 44, justifyContent: 'center' }}><Txt color={theme.sub}>⏱ مخفي</Txt></Pressable>
             : <View accessible accessibilityLabel={`اختبار موقّت. الوقت المتبقي ${fmtTime(left)}`} style={{ borderWidth: 1.5, borderColor: tone, backgroundColor: `${tone}22`, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 4 }}><Txt weight="800" color={toneText}>{`⏱ ${fmtTime(left)}`}</Txt></View>)
-            : <View accessible accessibilityLabel="وضع التدريب: تحقق وشرح بعد كل سؤال" style={{ borderWidth: 1.5, borderColor: theme.primary, backgroundColor: `${theme.primary}22`, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 4 }}><Txt weight="800" color={theme.primary}>🟢 تدريب</Txt></View>}
+            : <Txt accessibilityLabel={review ? 'مراجعة' : `قلوبك ${hearts} من ${MAX_HEARTS}`} weight="800">{review ? '🔁' : `❤️ ${hearts}`}</Txt>}
         </Row>
         <View style={{ height: 8, backgroundColor: theme.border, borderRadius: 4, marginTop: 8, overflow: 'hidden' }}>
           <View style={{ height: 8, width: `${((idx + 1) / qs.length) * 100}%`, backgroundColor: timed ? theme.accent : theme.primary, borderRadius: 4 }} />
@@ -280,7 +320,7 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
           })}
         </ScrollView>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: navOpen }} accessibilityLabel={`قائمة الأسئلة، ${answeredN} من ${qs.length} مجابة`} onPress={() => setNavOpen(!navOpen)} style={{ minHeight: 36, justifyContent: 'center', display: keyboard ? 'none' : 'flex' }}>
-          <Txt size={13} color={theme.sub}>{`${navOpen ? '▴ إخفاء' : '▾ عرض'} قائمة الأسئلة (${answeredN} من ${qs.length} مجابة)`}</Txt>
+          <Txt size={13} color={theme.sub}>{`${navOpen ? '▴' : '▾'} ${answeredN} / ${qs.length}`}</Txt>
         </Pressable>
         {navOpen && !keyboard ? (
           <View>
@@ -295,19 +335,21 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
                 );
               })}
             </Row>
-            <Txt size={13} color={theme.sub}>ممتلئ: مجاب. ⚑: معلّم للمراجعة.</Txt>
             {timed ? <Row><Chip label={settings.hideTimer ? 'أظهر المؤقت' : 'أخفِ المؤقت'} onPress={() => updateSettings({ hideTimer: !settings.hideTimer })} /></Row> : null}
           </View>
         ) : null}
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 12 }} keyboardShouldPersistTaps="handled">
         <FadeIn key={q.id}>
-        <Question key={q.id} q={q} answer={answers[q.id]} eliminated={eliminatedFor(q, helpN)} revealed={revealedFor(q, helpN)} defer={timed} onChange={(v) => { if (!mark) setAnswers((a) => ({ ...a, [q.id]: v })); }} />
+        <Question key={q.id} q={q} answer={answers[q.id]} eliminated={gone} revealed={revealedFor(q, helpN)} defer={timed} onChange={(v) => { if (!mark) setAnswers((a) => ({ ...a, [q.id]: v })); }} />
         </FadeIn>
+        {marked[q.id] ? <Card style={{ borderColor: theme.accent, borderWidth: 2 }}><Txt accessibilityLiveRegion="polite">{`🖍️ ${q.type === 'tf' ? thinkLine(q) : `ابحث في صفحة ${q.pageRef} من الكتاب.`}`}</Txt></Card> : null}
+        {draftOpen[q.id] ? <Field label="✏️ مسودتي (لا تُصحَّح)" multiline value={drafts[q.id] || ''} onChangeText={(t) => setDrafts((d) => ({ ...d, [q.id]: t }))} /> : null}
+        {!keyboard ? <ExamTools usable={usable} onUse={useTool} /> : null}
         {bSteps.length ? <BiboHelp steps={bSteps} n={helpN} lines={bLines} onAsk={askBibo} /> : null}
         <Row style={{ marginTop: 8, flexWrap: 'wrap' }}>
-          <Chip label={flags[q.id] ? '⚑ معلّم (اضغط للإلغاء)' : '⚑ علّم للمراجعة'} active={!!flags[q.id]} onPress={() => setFlags({ ...flags, [q.id]: !flags[q.id] })} />
-          <Chip label={excluded(q.id) ? '⊘ مستبعد، درجته كاملة (اضغط للإلغاء)' : '⊘ استبعاد: غير داخل بالامتحان'} active={excluded(q.id)} onPress={toggleExclude} />
+          <Chip label={flags[q.id] ? '⚑ معلّم' : '⚑ علّم'} a11yLabel={flags[q.id] ? 'إلغاء علامة المراجعة' : 'علّم للمراجعة'} active={!!flags[q.id]} onPress={() => setFlags({ ...flags, [q.id]: !flags[q.id] })} />
+          <Chip label={excluded(q.id) ? '⊘ مستبعد' : '⊘ خارج المادة'} a11yLabel={excluded(q.id) ? 'إلغاء الاستبعاد' : 'استبعاد: غير داخل بالامتحان'} active={excluded(q.id)} onPress={toggleExclude} />
         </Row>
         {canCheck && mark ? (
           <View style={{ marginTop: 12 }}>
@@ -325,7 +367,6 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
       </ScrollView>
       {/* شريط ثابت فوق لوحة المفاتيح: التحقق والتنقل ظاهران دائماً */}
       {keyboard ? <View style={{ paddingHorizontal: 16 }}><Chip label="⌄ إخفاء لوحة المفاتيح" onPress={() => Keyboard.dismiss()} /></View> : null}
-      {blocked && !keyboard ? <Txt size={14} color={theme.sub} style={{ paddingHorizontal: 20 }}>أكمل إجابة هذا السؤال لتنتقل إلى السؤال التالي.</Txt> : null}
       {canCheck && !mark ? <View style={{ paddingHorizontal: 20 }}><Btn title="تحقق من إجابتي" disabled={!isAnswered(answers[q.id])} onPress={() => { Keyboard.dismiss(); check(); }} /></View> : null}
       <Row style={{ paddingHorizontal: 16, paddingVertical: keyboard ? 4 : 16 }}>
         <View style={{ flex: 1, marginHorizontal: 4 }}><Btn title={last ? 'إنهاء الاختبار' : 'التالي'} disabled={blocked} onPress={last ? askFinish : () => setIdx(idx + 1)} /></View>

@@ -1,3 +1,5 @@
+import { HEART_PRICE, TOOLS, toolsOf } from '../utils/tools';
+import { MAX_HEARTS, heartsNow } from '../utils/hearts';
 import React, { useMemo, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
@@ -11,8 +13,8 @@ const HOW = { buy: 'اشتريته', badge: 'نلته بشارة' };
 const dmy = (iso) => { const d = new Date(iso); return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`; };
 
 export default function Store() {
-  const { theme, gems, inv, buy, claim, equip, gradeId, progress } = useApp();
-  const [cat, setCat] = useState('cover');
+  const { theme, gems, inv, buy, claim, equip, buyTool, buyHeart, gradeId, progress } = useApp();
+  const [cat, setCat] = useState('tool');
   const [tab, setTab] = useState('shop'); // shop | mine
   const gp = progress[gradeId] || {};
   const owned = inv.owned || []; const eq = inv.equipped || {};
@@ -22,7 +24,7 @@ export default function Store() {
   const season = SEASONS[currentSeason(month)];
 
   const onBuy = (it) => Alert.alert('شراء', `شراء ${it.name} مقابل ${it.price} جوهرة؟`, [
-    { text: 'إلغاء', style: 'cancel' }, { text: 'شراء', onPress: () => { buy(it); success(); } },
+    { text: 'إلغاء', style: 'cancel' }, { text: 'شراء', onPress: () => { (it.tool ? buyTool : buy)(it); success(); } },
   ]);
   const items = STORE_ITEMS.filter((i) => i.cat === cat);
   const cols = Object.keys(COLLECTIONS).filter((c) => items.some((i) => i.col === c));
@@ -34,7 +36,7 @@ export default function Store() {
     <ScrollView contentContainerStyle={{ padding: 20 }}>
       <Txt size={26} weight="800" accessibilityRole="header">متجر المكافآت</Txt>
       <Txt color={theme.primary} weight="700">{`رصيدك: ${gems} جوهرة`}</Txt>
-      <Txt color={theme.sub} style={{ marginBottom: 8 }}>{`مواسم المتجر: الآن موسم ${season ? season.name : ''}. هذا المتجر للمكافآت التعليمية فقط، وليس متجر قرطاسية حقيقياً.`}</Txt>
+      <Txt color={theme.sub} style={{ marginBottom: 8 }}>{`مواسم المتجر: الآن موسم ${season ? season.name : ''}.`}</Txt>
       <Row>
         <Chip label="المتجر" active={tab === 'shop'} onPress={() => setTab('shop')} />
         <Chip label="سجل مقتنياتي" active={tab === 'mine'} onPress={() => setTab('mine')} />
@@ -49,7 +51,22 @@ export default function Store() {
         </View>
       ) : (
         <View>
-          <Row style={{ flexWrap: 'wrap' }}>{CATS.map(([id, l]) => <Chip key={id} label={l} active={cat === id} onPress={() => setCat(id)} />)}</Row>
+          <Row style={{ flexWrap: 'wrap' }}>{[['tool', 'أدوات الامتحان'], ...CATS].map(([id, l]) => <Chip key={id} label={l} active={cat === id} onPress={() => setCat(id)} />)}</Row>
+          {cat === 'tool' ? (
+            <View>
+              <Card>
+                <Txt weight="700" size={18}>{`❤️ قلوبك: ${heartsNow(gp.hearts).n} من ${MAX_HEARTS}`}</Txt>
+                <Btn title={`قلب إضافي (${HEART_PRICE} جوهرة)`} disabled={gems < HEART_PRICE || heartsNow(gp.hearts).n >= MAX_HEARTS} onPress={() => { buyHeart(gradeId); success(); }} />
+              </Card>
+              {TOOLS.map((t) => (
+                <Card key={t.id}>
+                  <Txt weight="700" size={18}>{`${t.emoji} ${t.name} (عندك ${toolsOf(inv)[t.id] || 0})`}</Txt>
+                  <Txt color={theme.sub}>{t.desc}</Txt>
+                  <Btn title={`${t.uses} استعمالات بـ ${t.price} جوهرة`} disabled={gems < t.price} onPress={() => onBuy({ ...t, tool: true })} />
+                </Card>
+              ))}
+            </View>
+          ) : null}
           {cols.map((c) => (
             <View key={c}>
               <H>{COLLECTIONS[c]}</H>
