@@ -36,7 +36,7 @@ export default function Notebook({ onOpenChapter, intent, onIntentDone }) {
   const cover = equippedValue(inv, 'cover', theme.primary);
   const ink = equippedValue(inv, 'pen', theme.text);
 
-  if (view === 'review') return <CardsReview onBack={() => setView('list')} />;
+  if (view === 'review') return <CardsReview onBack={() => setView('list')} onOpenChapter={onOpenChapter} />;
   if (view === 'plan') return <Plan onBack={() => setView('list')} />;
   if (view === 'diary') return <Diary onBack={() => setView('list')} />;
   if (view === 'ideas') return <Ideas onBack={() => setView('list')} />;

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
@@ -93,18 +93,17 @@ export default function Home({ onChangeGrade }) {
   const sig = JSON.stringify([homework.map((h) => [h.id, h.due, h.done, h.subject, h.title, h.kind]), settings.notifications, settings.offline, settings.notifHomework, settings.notifExam, settings.notifFocus, settings.notifGoal, settings.notifHour, settings.notifFocusHour, settings.notifGoalHour]);
   useEffect(() => {
     let alive = true;
-    syncReminders(homework, settings).then((r) => { if (alive) setRemStatus(r.ok ? 'ok' : r.reason); });
+    syncReminders(homework, settings).then((r) => { if (alive) setRemStatus(r.ok ? 'ok' : r.reason); }).catch(() => { if (alive) setRemStatus('error'); });
     return () => { alive = false; };
   }, [sig]);
 
+  // يُسجَّل مرة واحدة حتى تبقى معالجات الشاشات الفرعية (المكتبة، الدرس...) أسبق منه.
+  const onHardwareBack = useRef(() => false);
   useEffect(() => {
-    const h = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (summary) { setSummary(null); return true; }
-      if (sub) { back(); return true; }
-      return false;
-    });
+    const h = BackHandler.addEventListener('hardwareBackPress', () => onHardwareBack.current());
     return () => h.remove();
-  }, [sub, summary, hub]);
+  }, []);
+  const scrollRef = useRef(null); const scrollY = useRef(0); // موضع تمرير الرئيسية
 
   const o = useMemo(() => overview(gradeId, gp), [gradeId, gp.results, gp.errors, gp.doneChapters, gp.activity, gp.sessions, gp.notes, gp.reads, gp.subjTime]);
   const ident = identityOf(o);
@@ -168,14 +167,21 @@ export default function Home({ onChangeGrade }) {
     else if (a.type === 'cards') { setNbIntent('review'); go('notebook'); }
     else if (a.type === 'highlights') {
       const meta = pdfBooks.find((b) => b.id === a.pdfBookId);
-      if (meta) pdfWithData(meta).then((full) => { const r = buildHighlightExam(gradeId, gp, full, { scope: 'book', spread: 1, count: 10 }); if (r.ok) start(r.exam); else go('library'); });
+      if (meta) pdfWithData(meta).then((full) => { const r = buildHighlightExam(gradeId, gp, full, { scope: 'book', spread: 1, count: 10 }); if (r.ok) start(r.exam); else go('library'); }).catch(() => go('library'));
     }
     else if (a.type === 'continue') openItem(a.item);
+    else if (a.type === 'lesson') openLesson(a);
     else if (a.type === 'chapter') openChapter(a.bookId, a.chapterId);
     else if (a.type === 'quiz') start(examFromIds(gradeId, a.ids, 'مجموعة أسئلة قصيرة'));
     else go('library');
   };
   const back = () => { if (hub) { setHub(false); setSub('practice'); } else setSub(null); };
+  onHardwareBack.current = () => {
+    if (summary) { setSummary(null); return true; }
+    if (sub) { back(); return true; }
+    if (tab !== 'home') { go('home'); return true; }
+    return false;
+  };
   const openFromHub = (k) => { setHub(true); setSub(k); };
   const toProfile = (what) => { setRun(null); setPending(null); setSummary(null); setHub(false); setSub(null); setProfileIntent(what); setTab('profile'); };
   const isOpen = (k) => (settings.homeOpen && k in settings.homeOpen ? !!settings.homeOpen[k] : k !== 'tools');
@@ -267,7 +273,7 @@ export default function Home({ onChangeGrade }) {
                   <Txt color={theme.sub}>{`${statusOf(s)}: ${s.doneChapters} من ${s.chapters} وحدات${s.avg !== null ? `، المعدل ${s.avg}` : ''}`}</Txt>
                   <Bar percent={s.coverage} label={`إنجاز ${s.name}`} height={8} color={st.color} />
                   <Txt color={theme.sub} size={13}>{remainingText(s)}</Txt>
-                  <Txt color={st.color} weight="700" size={13}>{titleText(s)}</Txt>
+                  <Txt color={theme.text} weight="700" size={13}>{titleText(s)}</Txt>
                 </Card>
               </Pressable>
             );
@@ -314,7 +320,9 @@ export default function Home({ onChangeGrade }) {
       ),
     };
     body = (
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 96 }}>
+      <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 20, paddingBottom: 96 }} scrollEventThrottle={64}
+        onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
+        onLayout={() => { const y = scrollY.current; if (y > 0) requestAnimationFrame(() => scrollRef.current && scrollRef.current.scrollTo({ y, animated: false })); }}>
         <View style={{ backgroundColor: cover, borderRadius: 16, padding: 16, marginTop: 8, marginBottom: 12 }}>
           <Txt size={26} weight="800" color={onCover} accessibilityRole="header">{`${sticker} ${greetingFor()} ${user.name}`.trim()}</Txt>
           <Txt color={onCover}>{`${user.school}، الشعبة ${user.section}، ${info ? info.grade.name : ''}`}</Txt>
@@ -369,7 +377,7 @@ export default function Home({ onChangeGrade }) {
             <Pressable
               key={t.id} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: tab === t.id && !summary }}
               onPress={() => go(t.id)} style={({ pressed }) => ({ flex: 1, minHeight: 56, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-              <View style={{ alignItems: 'center', minWidth: 64, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 16, backgroundColor: tab === t.id && !summary ? `${theme.primary}22` : 'transparent' }}>
+              <View style={{ alignItems: 'center', alignSelf: 'stretch', marginHorizontal: 2, paddingVertical: 4, paddingHorizontal: 4, borderRadius: 16, backgroundColor: tab === t.id && !summary ? `${theme.primary}22` : 'transparent' }}>
                 <Txt size={20} style={{ textAlign: 'center' }}>{t.icon}</Txt>
                 <Txt size={12} compact weight={tab === t.id ? '800' : '600'} color={tab === t.id ? theme.primary : theme.sub} numberOfLines={1} adjustsFontSizeToFit style={{ textAlign: 'center' }}>{t.label}</Txt>
               </View>

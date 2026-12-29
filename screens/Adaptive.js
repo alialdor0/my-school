@@ -1,6 +1,7 @@
 // الاختبار المتكيف: يرفع الصعوبة بعد إجابتين صحيحتين متتاليتين، ويخفضها بعد خطأين متتاليين، ويقترح المراجعة، ويحفظ مستواك في كل مادة.
+import { announce } from '../utils/announce';
 import React, { useState } from 'react';
-import { AccessibilityInfo, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { DIFF, difficultyOf, lookupQ, qIndex } from '../utils/qindex';
 import { GATED, gradeQuestion, isAnswered, isComplete, qTitle } from '../utils/exam';
@@ -55,7 +56,7 @@ export default function Adaptive({ onBack, onOpenChapter }) {
     const recentWrong = [...run.log.slice(-3), { f }].filter((x) => x.f < 0.5).length;
     const suggest = bad && (recentWrong >= 2);
     if (ok) success(); else if (bad) fail();
-    try { AccessibilityInfo.announceForAccessibility(ok ? 'إجابة صحيحة' : bad ? 'إجابة خاطئة' : 'إجابة ناقصة'); } catch (e) {}
+    announce(ok ? 'إجابة صحيحة' : bad ? 'إجابة خاطئة' : 'إجابة ناقصة');
     const next = { ...run, level, cw, cc, used: [...run.used, q.id], log: [...run.log, { id: q.id, f }], suggest: false };
     patchGrade(gradeId, () => ({ adaptiveRun: next }));
     setFb({ f, q, answer, note, suggest });

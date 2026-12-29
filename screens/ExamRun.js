@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, BackHandler, Pressable, ScrollView, View } from 'react-native';
+import { announce } from '../utils/announce';
+import { Alert, BackHandler, Pressable, ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
-import { GATED, PASS_MARK, correctText, fmtTime, gradeExam, gradeQuestion, isAnswered, isComplete, qTitle, answerText } from '../utils/exam';
+import { GATED, PASS_MARK, correctText, fmtTime, gradeExam, gradeQuestion, isAnswered, isComplete, qTitle } from '../utils/exam';
 import { mergeNotes } from '../utils/notes';
 import { applyDetails } from '../utils/errors';
 import { baseExamId, isOfficialKind, isPartialExam, noWriteGrade } from '../utils/examPolicy';
@@ -9,9 +10,9 @@ import { appendEvents, makeEvent } from '../utils/learningEvents';
 import { lookupQ } from '../utils/qindex';
 import { relatedIdea } from '../utils/explain';
 import { callName, callTag } from '../utils/addressee';
-import { subjectEmoji } from '../utils/subjectStyle';
+import { subjectEmoji } from '../data/subjectStyle';
 import { compactConfidence, summarizeConfidence } from '../utils/confidence';
-import { addTo, todayKey } from '../utils/activity';
+import { addSubjDay, addTo, todayKey } from '../utils/activity';
 import { fail, success, successCombo } from '../utils/feedback';
 import { assistSummary } from '../utils/hints';
 import { comboMultiplier, journeyResult, levelOf, liveFeathers, pickQuest } from '../utils/journey';
@@ -26,50 +27,10 @@ import ExamIntro from '../components/ExamIntro';
 import FeatherPop from '../components/FeatherPop';
 import { Btn, Card, Chip, Row, Txt } from '../components/UI';
 import ExamResult from './ExamResult';
-import { isFixed, withFixed } from '../utils/exam';
-
-// تصحيح الأخطاء بعد النتيجة: تُعرض الأسئلة الخاطئة واحداً واحداً، ومن يصححها يأخذ درجتها كاملة.
-// لا يُعرض الجواب الصحيح: يظهر «صح» أو «خطأ» فقط، ويستطيع الطالب إعادة المحاولة أو التخطي.
-function FixMistakes({ questions, onDone }) {
-  const { theme } = useApp();
-  const [list] = useState(questions);
-  const [i, setI] = useState(0);
-  const [ans, setAns] = useState(undefined);
-  const [res, setRes] = useState(null); // null | 'ok' | 'bad'
-  const [tries, setTries] = useState(0);
-  const [fixed, setFixed] = useState([]);
-  const q = list[i];
-  if (!q) return null;
-  const last = i === list.length - 1;
-
-  const check = () => {
-    const ok = isFixed(q, ans);
-    setRes(ok ? 'ok' : 'bad');
-    if (ok) { setFixed((f) => [...f, q.id]); success(); } else fail();
-    try { AccessibilityInfo.announceForAccessibility(ok ? 'صح' : 'خطأ'); } catch (e) {}
-  };
-  const retry = () => { setAns(undefined); setRes(null); setTries(tries + 1); };
-  const next = () => { if (last) onDone(fixed); else { setI(i + 1); retry(); } };
-
-  return (
-    <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
-      <Txt size={22} weight="800" accessibilityRole="header">{`تصحيح الأخطاء: ${i + 1} من ${list.length}`}</Txt>
-      <Txt color={theme.sub} style={{ marginBottom: 8 }}>إذا صححت السؤال أخذت درجته كاملة.</Txt>
-      <Question key={`${q.id}:${tries}`} q={q} answer={ans} onChange={(v) => { if (res !== 'ok') { setAns(v); setRes(null); } }} />
-      {res ? (
-        <Card style={{ borderColor: res === 'ok' ? theme.primary : theme.danger, borderWidth: 2 }}>
-          <Txt size={20} weight="800" color={res === 'ok' ? theme.primary : theme.danger} accessibilityLiveRegion="polite">{res === 'ok' ? '✓ صح' : '✗ خطأ'}</Txt>
-        </Card>
-      ) : null}
-      {!res ? <Btn title="تحقق" disabled={!isAnswered(ans)} onPress={check} /> : null}
-      {res === 'bad' ? <Btn title="حاول مرة أخرى" onPress={retry} /> : null}
-      <View style={{ marginTop: 8 }}>
-        <Btn title={res === 'ok' ? (last ? 'اعرض مجموعي' : 'السؤال التالي') : (last ? 'إنهاء التصحيح' : 'تخطَّ هذا السؤال')} kind={res === 'ok' ? undefined : 'outline'} onPress={next} />
-        <Btn title="العودة إلى النتيجة" kind="outline" onPress={() => onDone(fixed)} />
-      </View>
-    </ScrollView>
-  );
-}
+import FixMistakes from '../components/FixMistakes';
+import AnswerBlock from '../components/AnswerBlock';
+import Explain from '../components/Explain';
+import { withFixed } from '../utils/exam';
 
 // عنوان القسم المناسب للسؤال في ملخص بابه، يُحسب مرة واحدة لكل سؤال.
 const sectionCache = {};
@@ -117,7 +78,7 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
     const now = liveFeathers(qs, answers, idx); const gain = now.total - liveFeathers(qs, answers, idx - 1).total;
     if (ok) successCombo(now.streak || 1); else fail();
     if (gain > 0) setPop({ gain, k: Date.now(), q: q.id }); else setPop(null);
-    try { AccessibilityInfo.announceForAccessibility(ok ? `إجابة صحيحة${gain > 0 ? `. ${gain} ريش${now.streak >= 3 ? `، وسلسلة ${now.streak}` : ''}` : ''}` : 'إجابة خاطئة'); } catch (e) {}
+    announce(ok ? `إجابة صحيحة${gain > 0 ? `. ${gain} ريش${now.streak >= 3 ? `، وسلسلة ${now.streak}` : ''}` : ''}` : 'إجابة خاطئة');
   };
 
   const confirmExit = () => Alert.alert('الخروج من الاختبار', 'ستفقد إجاباتك إن خرجت الآن.', [
@@ -167,8 +128,10 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
         ]),
         activity: addTo(gp.activity, todayKey(), { secs: credited, questions: nQ, correct }),
         subjTime: { ...(gp.subjTime || {}), [exam.subject]: ((gp.subjTime || {})[exam.subject] || 0) + credited },
+        ...(exam.subject && credited ? { subjDay: addSubjDay(gp.subjDay, todayKey(), exam.subject, credited) } : {}),
         results: [...(gp.results || []), {
           examId: exam.id, subject: exam.subject, gems, seconds, title: exam.title, kind: exam.kind, semester: exam.semester, date: nowIso,
+          ...(r.details.some((d) => d.excluded) ? { excluded: r.details.filter((d) => d.excluded).length } : {}),
           score: Math.round(r.score * 10) / 10, total: r.total, percent: r.percent, wrong: wrongList.map((d) => d.q.id), ...(partial ? { partial: true, rawPercent: r.rawPercent } : {}), ...(confSum ? { conf: compactConfidence(confSum) } : {}),
         }],
         $gems: gems + er.gems,
@@ -182,7 +145,7 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
       return out;
     });
     setResult({ ...r, partial, conf: confSum, gems: gems + masteredGems, seconds, journey: jr });
-    try { AccessibilityInfo.announceForAccessibility(`انتهى الاختبار. نتيجتك ${r.percent} من 100`); } catch (e) {}
+    announce(`انتهى الاختبار. نتيجتك ${r.percent} من 100`);
   };
   // صُحّحت أخطاء بعد النتيجة: تُحتسب لها الدرجة كاملة وتُحدَّث النتيجة المحفوظة.
   const applyFixed = (ids) => {
@@ -190,17 +153,21 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
     const next = withFixed(result, ids);
     const percent = result.partial ? noWriteGrade(next.percent) : next.percent;
     const updated = { ...next, percent, ...(result.partial ? { rawPercent: next.percent } : {}) };
+    const fixedDetails = updated.details.filter((d) => ids.includes(d.q.id));
+    const nowIso = new Date().toISOString();
     patchGrade(gradeId, (gp) => {
+      const er = applyDetails(gp.errors, fixedDetails, nowIso);
       const list = [...(gp.results || [])];
       for (let i = list.length - 1; i >= 0; i--) {
         if (list[i].examId !== exam.id) continue;
-        list[i] = { ...list[i], percent, score: Math.round(updated.score * 10) / 10, wrong: updated.details.filter((d) => d.fraction < 1).map((d) => d.q.id) };
+        list[i] = { ...list[i], percent, ...(result.partial ? { rawPercent: next.percent } : {}), score: Math.round(updated.score * 10) / 10, wrong: updated.details.filter((d) => d.fraction < 1).map((d) => d.q.id) };
         break;
       }
-      return { results: list };
+      const events = appendEvents(gp.events, fixedDetails.map((d) => { const h = lookupQ(gradeId, d.q.id); return makeEvent('question_answered', { s: exam.subject, c: h && h.ch ? `${h.book.id}:${h.ch.id}` : undefined, q: d.q.id, f: 1 }); }));
+      return { results: list, errors: er.errors, events, $gems: er.gems };
     });
     setResult(updated);
-    try { AccessibilityInfo.announceForAccessibility(`صار مجموعك ${percent} من 100`); } catch (e) {}
+    announce(`صار مجموعك ${percent} من 100`);
   };
   latest.current = { finish, result };
   // الاختبار الشفهي: الإجابات جاهزة، فتُحسب النتيجة فور الفتح.
@@ -231,12 +198,15 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
   const start = () => { endAt.current = Date.now() + (exam.minutes || 0) * 60000; startedAt.current = Date.now(); setLeft(timed ? exam.minutes * 60 : null); setStarted(true); };
   if (!started) return <ExamIntro exam={exam} quest={quest} lastBest={lastBest} level={levelOf((progress[gradeId] || {}).feathers || 0)} lessonTarget={lessonTarget} onOpenLesson={onOpenLesson} onStart={start} onExit={onExit} />;
   if (result && fixing) {
-    const wrongQs = result.details.filter((d) => d.fraction < 1).map((d) => d.q);
+    const seen = timed ? {} : checked;
+    const wrongQs = result.details.filter((d) => d.fraction < 1 && !seen[d.q.id] && !(!timed && answers[d.q.id] && (answers[d.q.id].submitted || answers[d.q.id].shown))).map((d) => d.q);
     return <FixMistakes questions={wrongQs} onDone={(ids) => { applyFixed(ids); setFixing(false); }} />;
   }
   if (result) {
-    return <ExamResult onFix={exam.kind === 'oral' ? null : () => setFixing(true)} exam={exam} result={result} answers={answers} onExit={onExit} onOpenChapter={onOpenChapter} onOpenPage={onOpenPage} onOpenRescue={onOpenRescue} onOpenErrors={onOpenErrors} onOpenLesson={onOpenLesson} lessonWeak={exam.kind === 'oral' ? null : lessonForWeakness(gradeId, result.details)}
-      onRetry={exam.kind === 'oral' ? null : () => { saved.current = false; endAt.current = Date.now() + (exam.minutes || 0) * 60000; startedAt.current = Date.now(); setLeft(timed ? exam.minutes * 60 : null); setAnswers({}); setChecked({}); setIdx(0); setResult(null); }} />;
+    // ما ظهرت إجابته أثناء التدريب لا يُمنح درجة التصحيح بعد ذلك.
+    const seenIds = timed ? [] : qs.filter((x) => checked[x.id] || (answers[x.id] && (answers[x.id].submitted || answers[x.id].shown))).map((x) => x.id);
+    return <ExamResult seenIds={seenIds} onFix={exam.kind === 'oral' ? null : () => setFixing(true)} exam={exam} result={result} answers={answers} onExit={onExit} onOpenChapter={onOpenChapter} onOpenPage={onOpenPage} onOpenRescue={onOpenRescue} onOpenErrors={onOpenErrors} onOpenLesson={onOpenLesson} lessonWeak={exam.kind === 'oral' ? null : lessonForWeakness(gradeId, result.details)}
+      onRetry={exam.kind === 'oral' ? null : () => { saved.current = false; endAt.current = Date.now() + (exam.minutes || 0) * 60000; startedAt.current = Date.now(); setLeft(timed ? exam.minutes * 60 : null); setAnswers({}); setChecked({}); setFlags({}); setPop(null); setNavOpen(false); setIdx(0); setResult(null); }} />;
   }
   const last = idx === qs.length - 1;
   const tone = timerTone(left, (exam.minutes || 0) * 60) === 'danger' ? theme.danger : timerTone(left, (exam.minutes || 0) * 60) === 'warn' ? theme.accent : theme.primary;
@@ -254,12 +224,20 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
   const hctx = { chapter: hit && hit.ch ? hit.ch.title : '', section: timed || mark ? null : sectionFor(gradeId, q) };
   const bSteps = timed || mark ? [] : helpSteps(q, hctx);
   const bLines = helpLines(q, helpN, hctx);
+  const setExcluded = () => setAnswers((a) => ({ ...a, __excl: { ...(a.__excl || {}), [q.id]: !(a.__excl && a.__excl[q.id]) } }));
+  // في الاختبار الموقّت يمنح الاستبعاد درجة كاملة، فيلزم تأكيد صريح.
+  const toggleExclude = () => {
+    if (!timed || excluded(q.id)) return setExcluded();
+    Alert.alert('استبعاد السؤال', 'سيُحتسب هذا السؤال بدرجة كاملة ويُسجَّل في النتيجة أنه مستبعد. استعمله فقط إن كان خارج مادة امتحانك.', [
+      { text: 'إلغاء', style: 'cancel' }, { text: 'استبعده', onPress: setExcluded },
+    ]);
+  };
   const askBibo = () => {
     const nn = helpN + 1;
     const elim = eliminatedFor(q, nn);
     setAnswers((a) => { const next = { ...a, __helps: { ...(a.__helps || {}), [q.id]: nn } }; if (elim.includes(a[q.id])) delete next[q.id]; return next; });
     const lines = helpLines(q, nn, hctx);
-    try { AccessibilityInfo.announceForAccessibility(`بيبو: ${lines[lines.length - 1]}`); } catch (e) {}
+    announce(`بيبو: ${lines[lines.length - 1]}`);
   };
   return (
     <View style={{ flex: 1 }}>
@@ -327,7 +305,7 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
         {bSteps.length ? <BiboHelp steps={bSteps} n={helpN} lines={bLines} onAsk={askBibo} /> : null}
         <Row style={{ marginTop: 8, flexWrap: 'wrap' }}>
           <Chip label={flags[q.id] ? '⚑ معلّم (اضغط للإلغاء)' : '⚑ علّم للمراجعة'} active={!!flags[q.id]} onPress={() => setFlags({ ...flags, [q.id]: !flags[q.id] })} />
-          <Chip label={excluded(q.id) ? '⊘ مستبعد، درجته كاملة (اضغط للإلغاء)' : '⊘ استبعاد: غير داخل بالامتحان'} active={excluded(q.id)} onPress={() => setAnswers((a) => ({ ...a, __excl: { ...(a.__excl || {}), [q.id]: !(a.__excl && a.__excl[q.id]) } }))} />
+          <Chip label={excluded(q.id) ? '⊘ مستبعد، درجته كاملة (اضغط للإلغاء)' : '⊘ استبعاد: غير داخل بالامتحان'} active={excluded(q.id)} onPress={toggleExclude} />
         </Row>
         {canCheck && !mark ? <Btn title="تحقق من إجابتي" disabled={!isAnswered(answers[q.id])} onPress={check} /> : null}
         {canCheck && mark ? (
@@ -339,6 +317,8 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
                 {mark === 'ok' && streakCheer(streak) ? <Txt weight="700" color={theme.accentText}>{`🔥 ${streakCheer(streak)}`}</Txt> : null}
               </Card>
             </View>
+            <Card><AnswerBlock q={q} answer={answers[q.id]} text={String(correctText(q))} /></Card>
+            <Explain key={q.id} q={q} answer={answers[q.id]} startOpen />
           </View>
         ) : null}
       </ScrollView>

@@ -4,10 +4,11 @@ import { ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { qIndex } from '../utils/qindex';
 import { correctText, qTitle, typeLabel } from '../utils/exam';
-import { SESSION_SIZE, dueIds, dueLabel, errorStats, sessionIds, setMastered } from '../utils/errors';
+import { MASTER_AFTER, SESSION_SIZE, dueIds, dueLabel, errorStats, sessionIds, setMastered } from '../utils/errors';
 import { examFromIds, similarIds } from '../utils/build';
 import { addDays } from '../utils/dates';
 import AnswerBlock from '../components/AnswerBlock';
+import Explain from '../components/Explain';
 import { ActionGrid, Back, Bar, Btn, Card, Chip, Collapsible, Empty, H, Row, Section, Txt } from '../components/UI';
 
 const RANGES = [['all', 'كل الأوقات'], ['today', 'اليوم'], ['week', 'آخر 7 أيام'], ['month', 'آخر 30 يوماً']];
@@ -76,7 +77,7 @@ export default function Errors({ onBack, onStart, onOpenChapter }) {
       <Card>
         <Txt weight="700">{`أتقنت ${stats.mastered} من ${stats.total} أخطاء`}</Txt>
         <Bar percent={stats.percent} label="نسبة التحسن" />
-        <Txt color={theme.sub}>{stats.total ? `نسبة التحسن ${stats.percent}٪. يُعدّ السؤال متقناً بعد أن تجيب عنه صحيحاً مرتين متتاليتين، أو حين تحدده بنفسك.` : 'لا توجد أخطاء بعد. الأسئلة التي تخطئ فيها في أي اختبار تظهر هنا تلقائياً.'}</Txt>
+        <Txt color={theme.sub}>{stats.total ? `نسبة التحسن ${stats.percent}٪. يُعدّ السؤال متقناً بعد أن تجيب عنه صحيحاً ${MASTER_AFTER} مرات في مواعيد متباعدة، أو حين تحدده بنفسك.` : 'لا توجد أخطاء بعد. الأسئلة التي تخطئ فيها في أي اختبار تظهر هنا تلقائياً.'}</Txt>
       </Card>
 
       {all.length ? (
@@ -84,7 +85,7 @@ export default function Errors({ onBack, onStart, onOpenChapter }) {
           <Card style={{ borderColor: theme.primary, borderWidth: 2 }}>
             <Txt size={13} color={theme.sub}>جلسة اليوم</Txt>
             <Txt size={20} weight="800">{session.length ? `${session.length} أسئلة تستحق المراجعة الآن` : 'لا مراجعة مستحقة اليوم'}</Txt>
-            <Txt color={theme.sub} style={{ marginTop: 4 }}>{session.length ? `جلسة قصيرة (نحو ${Math.max(2, session.length)} دقائق)، ثم تعود الأسئلة بعد يومين لتثبت في ذاكرتك. ${dueAll.length > session.length ? `وتبقى ${dueAll.length - session.length} لجلسة أخرى.` : ''}` : 'تعود الأسئلة تلقائياً في موعدها المتباعد. أحسنت!'}</Txt>
+            <Txt color={theme.sub} style={{ marginTop: 4 }}>{session.length ? `جلسة قصيرة (نحو ${Math.max(2, session.length)} دقائق)، ثم تعود الأسئلة في مواعيد متباعدة لتثبت في ذاكرتك. ${dueAll.length > session.length ? `وتبقى ${dueAll.length - session.length} لجلسة أخرى.` : ''}` : 'تعود الأسئلة تلقائياً في موعدها المتباعد. أحسنت!'}</Txt>
             <Btn title={session.length ? 'ابدأ جلسة قصيرة' : 'لا توجد جلسة الآن'} disabled={!session.length} onPress={startSession} />
           </Card>
           <ActionGrid items={[
@@ -130,12 +131,12 @@ export default function Errors({ onBack, onStart, onOpenChapter }) {
               <Card key={id} style={e.m ? { borderColor: theme.primary } : null}>
                 <Txt color={theme.sub} size={13}>{`${h.subject}${h.ch ? `، ${h.ch.title}` : ''} • ${typeLabel(h.q)}`}</Txt>
                 <Txt weight="700" size={18} style={{ marginTop: 2 }}>{qTitle(h.q)}</Txt>
-                <Txt color={theme.sub} style={{ marginTop: 4 }}>{`أخطأت ${e.w} ${e.w === 1 ? 'مرة' : e.w === 2 ? 'مرتين' : 'مرات'}، آخر خطأ ${dmy(e.last)}${e.m ? `، أتقنته${e.mAt ? ` في ${dmy(e.mAt)}` : ''}` : e.r ? `، أجبت صحيحاً ${e.r} من 2` : ''}`}</Txt>
+                <Txt color={theme.sub} style={{ marginTop: 4 }}>{`أخطأت ${e.w} ${e.w === 1 ? 'مرة' : e.w === 2 ? 'مرتين' : 'مرات'}، آخر خطأ ${dmy(e.last)}${e.m ? `، أتقنته${e.mAt ? ` في ${dmy(e.mAt)}` : ''}` : e.r ? `، أجبت صحيحاً ${e.r} من ${MASTER_AFTER}` : ''}`}</Txt>
                 {!e.m ? <Txt size={13} color={theme.sub} style={{ marginTop: 2 }}>{`موعد المراجعة: ${dueLabel(e, nowIso)}`}</Txt> : null}
                 {reasons.length ? <Txt size={13} color={theme.danger} style={{ marginTop: 2 }}>{`لماذا يتكرر؟ ${reasons.join('، ')}`}</Txt> : null}
-                {shown[id] ? <Card style={{ marginTop: 8 }}><AnswerBlock q={h.q} text={correctText(h.q)} /></Card> : null}
+                {shown[id] ? <Card style={{ marginTop: 8 }}><AnswerBlock q={h.q} text={String(correctText(h.q))} /><Explain q={h.q} startOpen onOpenChapter={onOpenChapter} /></Card> : null}
                 <Row style={{ flexWrap: 'wrap', marginTop: 6 }}>
-                  <Chip label={shown[id] ? 'إخفاء الإجابة' : 'أظهر الإجابة'} onPress={() => setShown({ ...shown, [id]: !shown[id] })} />
+                  <Chip label={shown[id] ? 'إخفاء الإجابة والشرح' : 'اشرح لي'} onPress={() => setShown({ ...shown, [id]: !shown[id] })} />
                   <Chip label={e.m ? 'أعد فتحه' : 'تم إتقانه'} active={!e.m} onPress={() => toggle(id, !e.m)} />
                   {h.ch ? <Chip label="راجع الملخص" onPress={() => onOpenChapter(h.book.id, h.ch.id)} /> : null}
                   <Chip label="اختبرني بثلاثة أسئلة" onPress={() => triple(id)} />

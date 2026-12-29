@@ -1,6 +1,7 @@
 // جلسة التركيز: مادة، مدة، هدف، مؤقت يعمل دون اتصال، وملخص في نهاية الجلسة يُحفظ في سجل التقدم.
+import { announce } from '../utils/announce';
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { SUBJECTS } from '../data/subjects';
 import { qIndex } from '../utils/qindex';
@@ -48,7 +49,7 @@ export default function Focus({ onBack }) {
     patchGrade(gradeId, () => ({ focusActive: null }));
     setDone({ planned, mins: elapsed, subject: s.subject, goal: s.goal, chapterKey: s.chapterKey });
     setPhase('summary');
-    if (completed) { success(); try { AccessibilityInfo.announceForAccessibility('انتهت جلسة التركيز'); } catch (e) {} }
+    if (completed) { success(); announce('انتهت جلسة التركيز'); }
   };
 
   // المؤقت يعتمد على الساعة فيبقى صحيحاً ولو أُخفي التطبيق.
@@ -58,7 +59,7 @@ export default function Focus({ onBack }) {
       const l = Math.max(0, Math.round((endAt.current - Date.now()) / 1000));
       setLeft(l);
       if (l === 0) finishNow(true);
-      else if (l % 300 === 0) { try { AccessibilityInfo.announceForAccessibility(`تبقى ${Math.round(l / 60)} دقائق`); } catch (e) {} }
+      else if (l % 300 === 0) { announce(`تبقى ${Math.round(l / 60)} دقائق`); }
     };
     tick();
     const id = setInterval(tick, 1000);
@@ -71,7 +72,7 @@ export default function Focus({ onBack }) {
     patchGrade(gradeId, () => ({ focusActive: s }));
     setLeft(mins * 60); setPaused(false); setPhase('running');
     if (notify) scheduleFocusEnd(s.endAt, subject);
-    try { AccessibilityInfo.announceForAccessibility(`بدأت جلسة تركيز ${mins} دقيقة`); } catch (e) {}
+    announce(`بدأت جلسة تركيز ${mins} دقيقة`);
   };
   const pause = () => {
     pausedLeft.current = Math.max(0, Math.round((endAt.current - Date.now()) / 1000));

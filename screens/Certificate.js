@@ -40,7 +40,7 @@ export default function Certificate({ onBack }) {
         <Card style={{ borderColor: theme.accent, borderWidth: 3, alignItems: 'center' }}>
           <Txt size={13} color={theme.sub} style={{ textAlign: 'center' }}>{kindInfo[2]}</Txt>
           <Txt size={22} weight="800" color={theme.primary} style={{ textAlign: 'center', marginVertical: 6 }}>شهادة إنجاز</Txt>
-          <Txt style={{ textAlign: 'center' }}>تشهد المدرسة الإلكترونية بأن الطالب</Txt>
+          <Txt style={{ textAlign: 'center' }}>يشهد تطبيق Bibo Tutor بأن الطالب</Txt>
           <Txt size={22} weight="800" style={{ textAlign: 'center', marginVertical: 4 }}>{user.name}</Txt>
           <Txt color={theme.sub} style={{ textAlign: 'center' }}>{`${gradeName}، الشعبة ${user.section}`}</Txt>
           <Txt style={{ textAlign: 'center', marginTop: 6 }}>قد أتمّ بنجاح</Txt>

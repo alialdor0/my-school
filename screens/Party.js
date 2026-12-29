@@ -1,8 +1,9 @@
 // الاختبار الجماعي المحلي: أكثر من طالب يتناوبون على الجهاز نفسه بالأسئلة نفسها، ولكل طالب نتيجة مستقلة، وإجابات السابق مخفية، ودون إنترنت.
+import { announce } from '../utils/announce';
 import React, { useRef, useState } from 'react';
-import { AccessibilityInfo, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
-import { allQuestions } from '../utils/build';
+import { allQuestions, shuffle } from '../utils/build';
 import { qIndex } from '../utils/qindex';
 import { correctText, gradeQuestion, isAnswered, qTitle } from '../utils/exam';
 import Question from '../components/Questions';
@@ -13,7 +14,6 @@ import { Back, Bar, Btn, Card, Chip, Field, H, Row, Txt } from '../components/UI
 
 const AUTO = ['mcq', 'def', 'tf', 'fill', 'order', 'match', 'assemble'];
 const COUNTS = [5, 8, 10, 15, 20, 0]; // 0 = كل المتاح
-const shuffle = (a) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
 
 // صورة اللاعب: دائرة بلون لاعبه وحيوانه، وهي زينة (الاسم هو المقروء)
 const Avatar = ({ k, size = 52 }) => {
@@ -56,13 +56,13 @@ export default function Party({ onBack }) {
     setQs(list); all.current = names.map(() => ({}));
     setOrders(names.map(() => (mix ? shuffle(list) : list)));
     setTurn(0); setI(0); setAns({}); setPhase('handoff');
-    try { AccessibilityInfo.announceForAccessibility(`دور ${nm(0)}`); } catch (e) {}
+    announce(`دور ${nm(0)}`);
   };
   const nextOrEnd = () => {
     all.current[turn] = ans;
     if (turn + 1 < names.length) {
       setTurn(turn + 1); setI(0); setAns({}); setPhase('handoff');
-      try { AccessibilityInfo.announceForAccessibility(`سلّم الجهاز إلى ${nm(turn + 1)}`); } catch (e) {}
+      announce(`سلّم الجهاز إلى ${nm(turn + 1)}`);
     } else setPhase('results');
   };
 
@@ -117,13 +117,13 @@ export default function Party({ onBack }) {
         {ranked.map((r) => {
           const st = styleFor(r.k);
           return (
-            <Card key={r.k} style={{ borderColor: r.rank === 1 ? '#F59E0B' : theme.border, borderWidth: r.rank === 1 ? 2.5 : 1 }}>
+            <Card key={r.k} style={{ borderColor: r.rank === 1 ? theme.accent : theme.border, borderWidth: r.rank === 1 ? 2.5 : 1 }}>
               <View accessible accessibilityLabel={`المركز ${placeName(r.rank)}: ${nm(r.k)}، ${r.right} صحيحة من ${qs.length}، ${r.pct} بالمئة`} style={{ flexDirection: 'row-reverse', alignItems: 'center' }}>
                 <Txt size={32} style={{ width: 44, textAlign: 'center' }}>{r.medal || `${r.rank}`}</Txt>
                 <Avatar k={r.k} size={46} />
                 <View style={{ flex: 1, marginEnd: 10 }}>
                   <Txt weight="800" size={19}>{nm(r.k)}</Txt>
-                  <Txt color={theme.sub}>{`${r.right} صحيحة من ${qs.length} (${r.pct}%)`}</Txt>
+                  <Txt color={theme.sub}>{`${r.right} صحيحة من ${qs.length} (${r.pct}٪)`}</Txt>
                 </View>
               </View>
               <Bar percent={r.pct} color={st.color} label={nm(r.k)} />

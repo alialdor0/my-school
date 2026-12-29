@@ -61,7 +61,7 @@ export default function Login() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        <H size={28} style={{ marginTop: 24, marginBottom: 6 }}>{first ? 'أهلاً بك في مدرستك' : 'أهلاً بعودتك'}</H>
+        <H size={28} style={{ marginTop: 24, marginBottom: 6 }}>{first ? 'أهلاً بك في Bibo Tutor' : 'أهلاً بعودتك'}</H>
         <BiboCharacter state="welcome" size={84} silent={!first} style={{ marginBottom: 12 }}
           message={first ? 'أهلاً! أنا بيبو، وسأرافقك في دراستك.' : 'سعيد برؤيتك مجدداً!'} />
         {first ? (

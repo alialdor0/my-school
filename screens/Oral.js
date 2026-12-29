@@ -3,9 +3,9 @@
 import React, { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
-import { allQuestions } from '../utils/build';
+import { allQuestions, shuffle } from '../utils/build';
 import { qIndex } from '../utils/qindex';
-import { correctText, qTitle } from '../utils/exam';
+import { correctText, qTitle, shuffledIndices } from '../utils/exam';
 import { Back, Bar, Btn, Card, Chip, H, Row, Txt } from '../components/UI';
 import AnswerBlock from '../components/AnswerBlock';
 import ExamRun from './ExamRun';
@@ -13,7 +13,6 @@ import ExamRun from './ExamRun';
 const COUNTS = [5, 10, 20, 30, 0]; // 0 = كل الأسئلة المتاحة
 const KINDS = [['all', 'كل أنواع الأسئلة'], ['written', 'الأسئلة الكتابية فقط']];
 const LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
-const shuffle = (a) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
 
 // ما يقرؤه ولي الأمر على الطالب بحسب نوع السؤال.
 function prompt(q) {
@@ -22,8 +21,8 @@ function prompt(q) {
   if (q.type === 'tfx') return { hint: 'قل: صح أم خطأ؟ وإن كانت خطأ فما الصواب؟', lines: [] };
   if (q.type === 'fill') return { hint: 'اقرأ الجملة واطلب من الطالب أن يكمل الكلمة الناقصة.', lines: [] };
   if (q.type === 'assemble') return { hint: q.mode === 'words' ? 'اقرأ الكلمات مفرّقة واطلب من الطالب أن ينطق الجملة مرتبة.' : 'اطلب من الطالب أن ينطق الإجابة الصحيحة.', lines: q.pool.map((x) => `• ${x.t}`) };
-  if (q.type === 'order') return { hint: 'اطلب من الطالب أن يرتب العناصر الآتية بالترتيب الصحيح.', lines: [...q.items].reverse().map((x) => `• ${x}`) };
-  if (q.type === 'match') return { hint: 'اطلب من الطالب أن يصل كل عنصر بما يناسبه.', lines: ['العناصر:', ...q.pairs.map((p) => `• ${p[0]}`), 'ما يناسبها:', ...[...q.pairs].reverse().map((p) => `• ${p[1]}`)] };
+  if (q.type === 'order') return { hint: 'اطلب من الطالب أن يرتب العناصر الآتية بالترتيب الصحيح.', lines: shuffledIndices(q.items.length, q.id).map((i) => `• ${q.items[i]}`) };
+  if (q.type === 'match') return { hint: 'اطلب من الطالب أن يصل كل عنصر بما يناسبه.', lines: ['العناصر:', ...q.pairs.map((p) => `• ${p[0]}`), 'ما يناسبها:', ...shuffledIndices(q.pairs.length, q.id).map((i) => `• ${q.pairs[i][1]}`)] };
   return { hint: 'اقرأ السؤال واطلب من الطالب أن يجيب بصوته.', lines: [] };
 }
 

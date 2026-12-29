@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
-import { answerText, chapterReport, fmtTime, PASS_MARK, qTitle, WEAK_BELOW } from '../utils/exam';
+import AnswerBlock from '../components/AnswerBlock';
+import Explain from '../components/Explain';
+import { answerText, chapterReport, correctText, fmtTime, PASS_MARK, qTitle, WEAK_BELOW } from '../utils/exam';
 import { isLow } from '../utils/build';
 import { addDays, ymd } from '../utils/dates';
 import { lookupQ } from '../utils/qindex';
@@ -22,7 +24,7 @@ import { Btn, Card, Chip, Collapsible, Row, Txt } from '../components/UI';
 
 const tomorrowKey = () => ymd(addDays(new Date(), 1));
 
-export default function ExamResult({ exam, result, answers, onRetry, onFix, onExit, onOpenChapter, onOpenPage, onOpenRescue, onOpenErrors, onOpenLesson, lessonWeak }) {
+export default function ExamResult({ exam, result, answers, onRetry, onFix, onExit, onOpenChapter, onOpenPage, onOpenRescue, onOpenErrors, onOpenLesson, lessonWeak, seenIds = [] }) {
   const { theme, gradeId, patchGrade, user, settings } = useApp();
   const nm = callName(user, settings);
   const [laterDone, setLaterDone] = useState(false);
@@ -30,6 +32,18 @@ export default function ExamResult({ exam, result, answers, onRetry, onFix, onEx
   const pass = result.percent >= PASS_MARK;
   const wrong = result.details.filter((d) => d.fraction < 1);
   const full = result.details.length - wrong.length;
+  // أسئلة يمكن تصحيحها للدرجة: لم تظهر إجابتها بعد. بعد كشف الإجابات يُغلق التصحيح.
+  const fixable = wrong.filter((d) => !seenIds.includes(d.q.id));
+  const [revealed, setRevealed] = useState(false);
+  const [showRight, setShowRight] = useState(false);
+  const showAll = revealed || !onFix || !fixable.length;
+  const rightOnes = result.details.filter((d) => d.fraction >= 1);
+  const solution = (q) => (
+    <View style={{ marginTop: 8 }}>
+      <AnswerBlock q={q} answer={answers[q.id]} text={String(correctText(q))} />
+      <Explain q={q} answer={answers[q.id]} startOpen onOpenChapter={onOpenChapter} />
+    </View>
+  );
   const report = chapterReport(result.details);
   const assist = assistSummary(result.details, answers);
   const weak = report.filter((c) => c.percent < WEAK_BELOW);
@@ -88,7 +102,13 @@ export default function ExamResult({ exam, result, answers, onRetry, onFix, onEx
       {assist.questions ? (
         <BiboMsg color={theme.danger} text={`ساعدتك في ${assist.questions} من الأسئلة${assist.hints ? ` (مساعدات: ${assist.hints})` : ''}${assist.filled ? ` (كتابة كاملة: ${assist.filled})` : ''}، وخُصم ذلك من درجتك. لا بأس، المهم أن تتعلم من الإجابة.`} />
       ) : null}
-      {onFix && wrong.length ? <Btn title={`✏️ صحّح أخطاءك (${wrong.length}) وخذ درجتها كاملة`} onPress={onFix} /> : null}
+      {onFix && !revealed && fixable.length ? <Btn title={`✏️ صحّح أخطاءك (${fixable.length}) وخذ درجتها كاملة`} onPress={onFix} /> : null}
+      {!showAll ? (
+        <View>
+          <Btn title="👁 أظهر الإجابات الصحيحة والشرح" kind="outline" onPress={() => { setRevealed(true); setOpenSec({ ...sec, wrong: true }); }} />
+          <Txt size={14} color={theme.sub}>صحّح أولاً إن أردت الدرجة؛ بعد كشف الإجابات يُغلق التصحيح.</Txt>
+        </View>
+      ) : null}
       {result.details.some((d) => d.excluded) ? <Card><Txt color={theme.sub}>{`أسئلة مستبعدة احتُسبت كاملة: ${result.details.filter((d) => d.excluded).length}`}</Txt></Card> : null}
       {result.journey ? <JourneyCard j={result.journey} /> : null}
       {rescueDone ? <Card><Txt weight="700">انتهى الاختبار القصير. افتح «مسار تحسين الدرجة» لترى مقدار تحسنك.</Txt></Card> : null}
@@ -120,7 +140,7 @@ export default function ExamResult({ exam, result, answers, onRetry, onFix, onEx
             <Card key={c.title}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Txt weight="700" style={{ flex: 1 }}>{c.title}</Txt>
-                <Txt weight="800" color={c.percent < WEAK_BELOW ? theme.danger : theme.primary}>{`${c.percent}%`}</Txt>
+                <Txt weight="800" color={c.percent < WEAK_BELOW ? theme.danger : theme.primary}>{`${c.percent}٪`}</Txt>
               </Row>
               {c.percent < WEAK_BELOW ? <Txt color={theme.danger} style={{ marginTop: 4 }}>راجع هذا الباب</Txt> : null}
               {c.percent < WEAK_BELOW && c.qid && onOpenChapter ? <Btn title="افتح ملخص الباب" kind="outline" onPress={() => openOf(c.qid)} /> : null}
@@ -134,10 +154,16 @@ export default function ExamResult({ exam, result, answers, onRetry, onFix, onEx
           <Card key={q.id}>
             <Txt weight="700">{qTitle(q)}</Txt>
             <Txt color={theme.danger} style={{ marginTop: 6 }}>{`${q.type === 'self' || q.type === 'tfx' ? 'مراجعة إجابتك' : 'إجابتك'}: ${answerText(q, answers[q.id])}`}</Txt>
+            {showAll || seenIds.includes(q.id) ? solution(q) : null}
             {exam && exam.pageOf && exam.pageOf[q.id] && onOpenPage ? <Btn title="افتح صفحة الكتاب لهذا السؤال" kind="outline" onPress={() => onOpenPage(exam.source.pdfBookId, exam.pageOf[q.id])} /> : null}
           </Card>
         ))}
       </Collapsible>
+      {rightOnes.length ? (
+        <Collapsible title={`إجاباتك الصحيحة وشرحها (${rightOnes.length})`} icon="✅" sub="راجع لماذا كانت صحيحة" open={showRight} onToggle={() => setShowRight(!showRight)}>
+          {showRight ? rightOnes.map(({ q }) => <Card key={q.id}><Txt weight="700">{qTitle(q)}</Txt>{solution(q)}</Card>) : null}
+        </Collapsible>
+      ) : null}
       {onRetry ? <Btn title={exam && exam.minutes ? 'إعادة الامتحان' : 'إعادة الاختبار'} onPress={onRetry} /> : null}
       <Btn title="العودة" kind="outline" onPress={onExit} />
     </ScrollView>
