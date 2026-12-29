@@ -1,3 +1,4 @@
+import GuideView from '../components/GuideView';
 import React, { useEffect, useState } from 'react';
 import EmptyState from '../components/EmptyState';
 import { Alert, BackHandler, Pressable, ScrollView, View } from 'react-native';
@@ -22,6 +23,7 @@ export default function Library({ onStart, target, onTargetDone }) {
   const books = getBooks(gradeId);
   const cstat = contentStatusOf(gradeId);
   const [guideBusy, setGuideBusy] = useState(false); // إنشاء ملزمة PDF
+  const [guide, setGuide] = useState(null);          // ملزمة مفتوحة للقراءة { b, list, label }
   const [filter, setFilter] = useState('all'); // all | reading | done | fav
   const [query, setQuery] = useState('');
   const [bookId, setBookId] = useState(null);
@@ -149,6 +151,11 @@ export default function Library({ onStart, target, onTargetDone }) {
 
   // الملازم: ملزمة PDF مستقلة لكل كتاب (الفصل الأول أو الثاني أو الكتاب كاملاً)
   if (section === 'guides') {
+    if (guide) {
+      return <GuideView title={`${guide.b.title} • ملزمة ${guide.label}`} chapters={guide.list} questions={guide.b.questions}
+        cover={{ book: guide.b, gradeName: gradeInfo ? gradeInfo.grade.name : '', chapters: guide.list }}
+        busy={guideBusy} onExport={() => shareBookGuide(guide.b, guide.list, guide.label)} onClose={() => setGuide(null)} />;
+    }
     const withBooks = books.filter((b) => b.chapters.length);
     return (
       <ScrollView contentContainerStyle={{ padding: 20 }}>
@@ -163,8 +170,8 @@ export default function Library({ onStart, target, onTargetDone }) {
               <Txt size={20} weight="700">{`${styleOf(b.subject || b.title).icon} ${b.title}`}</Txt>
               <Txt color={theme.sub} style={{ marginTop: 4 }}>{`${b.chapters.length} دروس${n ? `، ${n} سؤالاً محلولاً` : ''}`}</Txt>
               <Row style={{ flexWrap: 'wrap' }}>
-                {sems.length > 1 ? sems.map((s) => <Chip key={s} label={guideBusy ? 'جارٍ الإنشاء…' : `ملزمة ${s === 1 ? 'الفصل الأول' : 'الفصل الثاني'}`} onPress={() => { if (!guideBusy) shareBookGuide(b, b.chapters.filter((c) => c.semester === s), s === 1 ? 'الفصل الأول' : 'الفصل الثاني'); }} />) : null}
-                <Chip label={guideBusy ? 'جارٍ الإنشاء…' : 'ملزمة الكتاب كاملاً'} active onPress={() => { if (!guideBusy) shareBookGuide(b, b.chapters, 'الكتاب كاملاً'); }} />
+                {sems.length > 1 ? sems.map((s) => <Chip key={s} label={`افتح ملزمة ${s === 1 ? 'الفصل الأول' : 'الفصل الثاني'}`} onPress={() => setGuide({ b, list: b.chapters.filter((c) => c.semester === s), label: s === 1 ? 'الفصل الأول' : 'الفصل الثاني' })} />) : null}
+                <Chip label="افتح ملزمة الكتاب كاملاً" active onPress={() => setGuide({ b, list: b.chapters, label: 'الكتاب كاملاً' })} />
               </Row>
             </Card>
           );

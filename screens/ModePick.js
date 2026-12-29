@@ -56,7 +56,6 @@ export default function ModePick({ exam, onChoose, onBack }) {
       </Card>
 
       <Row><Chip label={remember ? '✓ تذكّر اختياري ولا تسألني مرة أخرى' : 'تذكّر اختياري ولا تسألني مرة أخرى'} active={remember} onPress={() => setRemember(!remember)} /></Row>
-      <Txt size={13} color={theme.sub}>يمكنك تغيير هذا لاحقاً من الإعدادات.</Txt>
     </ScrollView>
   );
 }

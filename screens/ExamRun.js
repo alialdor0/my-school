@@ -1,6 +1,7 @@
+import useKeyboardOpen from '../components/useKeyboardOpen';
 import React, { useEffect, useRef, useState } from 'react';
 import { announce } from '../utils/announce';
-import { Alert, BackHandler, Pressable, ScrollView, View } from 'react-native';
+import { Alert, BackHandler, Pressable, ScrollView, View, Keyboard } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { GATED, PASS_MARK, correctText, fmtTime, gradeExam, gradeQuestion, isAnswered, isComplete, qTitle } from '../utils/exam';
 import { mergeNotes } from '../utils/notes';
@@ -41,6 +42,7 @@ const sectionFor = (gradeId, q) => {
 };
 
 export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpenRescue, onOpenErrors, onOpenLesson, initialAnswers, finishAtOnce, elapsedSecs }) {
+  const keyboard = useKeyboardOpen();
   const { theme, gradeId, progress, patchGrade, settings, updateSettings, user } = useApp();
   const nm = callName(user, settings);
   const [flags, setFlags] = useState({});
@@ -256,7 +258,7 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
         <View style={{ height: 8, backgroundColor: theme.border, borderRadius: 4, marginTop: 8, overflow: 'hidden' }}>
           <View style={{ height: 8, width: `${((idx + 1) / qs.length) * 100}%`, backgroundColor: timed ? theme.accent : theme.primary, borderRadius: 4 }} />
         </View>
-        {!timed ? (
+        {!timed && !keyboard ? (
           <Row style={{ alignItems: 'center', marginTop: 6, flexWrap: 'wrap' }}>
             <View accessible accessibilityLabel={`ريشك في هذه الجولة ${run.total}`} style={{ minWidth: 64, marginEnd: 10 }}>
               <Txt weight="800" color={theme.accentText}>{`🪶 ${run.total}`}</Txt>
@@ -265,7 +267,7 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
             {streak >= 3 ? <Txt size={13} weight="800" color={theme.accentText}>{`🔥 ${streak} متتالية ×${comboMultiplier(streak)}`}</Txt> : null}
           </Row>
         ) : null}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }} contentContainerStyle={{ alignItems: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8, display: keyboard ? 'none' : 'flex' }} contentContainerStyle={{ alignItems: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {qs.map((x, k) => {
             const a = done(x);
             const cur = k === idx;
@@ -277,10 +279,10 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
             );
           })}
         </ScrollView>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: navOpen }} accessibilityLabel={`قائمة الأسئلة، ${answeredN} من ${qs.length} مجابة`} onPress={() => setNavOpen(!navOpen)} style={{ minHeight: 36, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: navOpen }} accessibilityLabel={`قائمة الأسئلة، ${answeredN} من ${qs.length} مجابة`} onPress={() => setNavOpen(!navOpen)} style={{ minHeight: 36, justifyContent: 'center', display: keyboard ? 'none' : 'flex' }}>
           <Txt size={13} color={theme.sub}>{`${navOpen ? '▴ إخفاء' : '▾ عرض'} قائمة الأسئلة (${answeredN} من ${qs.length} مجابة)`}</Txt>
         </Pressable>
-        {navOpen ? (
+        {navOpen && !keyboard ? (
           <View>
             <Row style={{ flexWrap: 'wrap', marginTop: 4 }}>
               {qs.map((x, k) => {
@@ -307,7 +309,6 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
           <Chip label={flags[q.id] ? '⚑ معلّم (اضغط للإلغاء)' : '⚑ علّم للمراجعة'} active={!!flags[q.id]} onPress={() => setFlags({ ...flags, [q.id]: !flags[q.id] })} />
           <Chip label={excluded(q.id) ? '⊘ مستبعد، درجته كاملة (اضغط للإلغاء)' : '⊘ استبعاد: غير داخل بالامتحان'} active={excluded(q.id)} onPress={toggleExclude} />
         </Row>
-        {canCheck && !mark ? <Btn title="تحقق من إجابتي" disabled={!isAnswered(answers[q.id])} onPress={check} /> : null}
         {canCheck && mark ? (
           <View style={{ marginTop: 12 }}>
             <View accessible accessibilityLiveRegion="polite">
@@ -317,13 +318,16 @@ export default function ExamRun({ exam, onExit, onOpenChapter, onOpenPage, onOpe
                 {mark === 'ok' && streakCheer(streak) ? <Txt weight="700" color={theme.accentText}>{`🔥 ${streakCheer(streak)}`}</Txt> : null}
               </Card>
             </View>
-            <Card><AnswerBlock q={q} answer={answers[q.id]} text={String(correctText(q))} /></Card>
-            <Explain key={q.id} q={q} answer={answers[q.id]} startOpen />
+            <Card><AnswerBlock q={q} answer={answers[q.id]} text={String(correctText(q))} withExplain={false} /></Card>
+            <Explain key={q.id} q={q} answer={answers[q.id]} />
           </View>
         ) : null}
       </ScrollView>
-      {blocked ? <Txt size={14} color={theme.sub} style={{ paddingHorizontal: 20 }}>أكمل إجابة هذا السؤال لتنتقل إلى السؤال التالي.</Txt> : null}
-      <Row style={{ padding: 16 }}>
+      {/* شريط ثابت فوق لوحة المفاتيح: التحقق والتنقل ظاهران دائماً */}
+      {keyboard ? <View style={{ paddingHorizontal: 16 }}><Chip label="⌄ إخفاء لوحة المفاتيح" onPress={() => Keyboard.dismiss()} /></View> : null}
+      {blocked && !keyboard ? <Txt size={14} color={theme.sub} style={{ paddingHorizontal: 20 }}>أكمل إجابة هذا السؤال لتنتقل إلى السؤال التالي.</Txt> : null}
+      {canCheck && !mark ? <View style={{ paddingHorizontal: 20 }}><Btn title="تحقق من إجابتي" disabled={!isAnswered(answers[q.id])} onPress={() => { Keyboard.dismiss(); check(); }} /></View> : null}
+      <Row style={{ paddingHorizontal: 16, paddingVertical: keyboard ? 4 : 16 }}>
         <View style={{ flex: 1, marginHorizontal: 4 }}><Btn title={last ? 'إنهاء الاختبار' : 'التالي'} disabled={blocked} onPress={last ? askFinish : () => setIdx(idx + 1)} /></View>
         <View style={{ flex: 1, marginHorizontal: 4 }}><Btn title="السابق" kind="outline" disabled={idx === 0} onPress={() => setIdx(idx - 1)} /></View>
       </Row>

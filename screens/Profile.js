@@ -141,7 +141,6 @@ export default function Profile({ onChangeGrade, intent, onIntentDone, onOpenSub
           <Txt size={13} color={theme.sub} style={{ marginTop: 8 }}>تُحتسب أفضل محاولة لكل اختبار. الاختبارات المخصصة والمراجعات لا تدخل في المعدل.</Txt>
         </Collapsible>
       </Section>
-      <Txt size={13} color={theme.sub} style={{ marginTop: 14 }}>المتجر والإعدادات في الشريط العلوي دائماً.</Txt>
     </ScrollView>
   );
 }

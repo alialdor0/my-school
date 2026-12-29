@@ -40,8 +40,8 @@ export default function ExamResult({ exam, result, answers, onRetry, onFix, onEx
   const rightOnes = result.details.filter((d) => d.fraction >= 1);
   const solution = (q) => (
     <View style={{ marginTop: 8 }}>
-      <AnswerBlock q={q} answer={answers[q.id]} text={String(correctText(q))} />
-      <Explain q={q} answer={answers[q.id]} startOpen onOpenChapter={onOpenChapter} />
+      <AnswerBlock q={q} answer={answers[q.id]} text={String(correctText(q))} withExplain={false} />
+      <Explain q={q} answer={answers[q.id]} onOpenChapter={onOpenChapter} />
     </View>
   );
   const report = chapterReport(result.details);
@@ -105,7 +105,7 @@ export default function ExamResult({ exam, result, answers, onRetry, onFix, onEx
       {onFix && !revealed && fixable.length ? <Btn title={`✏️ صحّح أخطاءك (${fixable.length}) وخذ درجتها كاملة`} onPress={onFix} /> : null}
       {!showAll ? (
         <View>
-          <Btn title="👁 أظهر الإجابات الصحيحة والشرح" kind="outline" onPress={() => { setRevealed(true); setOpenSec({ ...sec, wrong: true }); }} />
+          <Btn title="👁 أظهر الإجابات الصحيحة" kind="outline" onPress={() => { setRevealed(true); setOpenSec({ ...sec, wrong: true }); }} />
           <Txt size={14} color={theme.sub}>صحّح أولاً إن أردت الدرجة؛ بعد كشف الإجابات يُغلق التصحيح.</Txt>
         </View>
       ) : null}

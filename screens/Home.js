@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { findGrade } from '../data/stages';
@@ -353,6 +353,7 @@ export default function Home({ onChangeGrade }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       {showTopBar({ tab, sub, summary, run, pending }) ? (
         <Row style={{ justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: theme.border, backgroundColor: theme.card }}>
           <Txt weight="800" accessibilityLabel={`رصيدك ${gems} جوهرة`}>{`💎 ${gems}`}</Txt>
@@ -385,6 +386,7 @@ export default function Home({ onChangeGrade }) {
           ))}
         </Row>
       )}
+    </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

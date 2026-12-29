@@ -134,9 +134,9 @@ export default function Errors({ onBack, onStart, onOpenChapter }) {
                 <Txt color={theme.sub} style={{ marginTop: 4 }}>{`أخطأت ${e.w} ${e.w === 1 ? 'مرة' : e.w === 2 ? 'مرتين' : 'مرات'}، آخر خطأ ${dmy(e.last)}${e.m ? `، أتقنته${e.mAt ? ` في ${dmy(e.mAt)}` : ''}` : e.r ? `، أجبت صحيحاً ${e.r} من ${MASTER_AFTER}` : ''}`}</Txt>
                 {!e.m ? <Txt size={13} color={theme.sub} style={{ marginTop: 2 }}>{`موعد المراجعة: ${dueLabel(e, nowIso)}`}</Txt> : null}
                 {reasons.length ? <Txt size={13} color={theme.danger} style={{ marginTop: 2 }}>{`لماذا يتكرر؟ ${reasons.join('، ')}`}</Txt> : null}
-                {shown[id] ? <Card style={{ marginTop: 8 }}><AnswerBlock q={h.q} text={String(correctText(h.q))} /><Explain q={h.q} startOpen onOpenChapter={onOpenChapter} /></Card> : null}
+                {shown[id] ? <Card style={{ marginTop: 8 }}><AnswerBlock q={h.q} text={String(correctText(h.q))} withExplain={false} /><Explain q={h.q} onOpenChapter={onOpenChapter} /></Card> : null}
                 <Row style={{ flexWrap: 'wrap', marginTop: 6 }}>
-                  <Chip label={shown[id] ? 'إخفاء الإجابة والشرح' : 'اشرح لي'} onPress={() => setShown({ ...shown, [id]: !shown[id] })} />
+                  <Chip label={shown[id] ? 'إخفاء الإجابة' : 'أظهر الإجابة'} onPress={() => setShown({ ...shown, [id]: !shown[id] })} />
                   <Chip label={e.m ? 'أعد فتحه' : 'تم إتقانه'} active={!e.m} onPress={() => toggle(id, !e.m)} />
                   {h.ch ? <Chip label="راجع الملخص" onPress={() => onOpenChapter(h.book.id, h.ch.id)} /> : null}
                   <Chip label="اختبرني بثلاثة أسئلة" onPress={() => triple(id)} />
