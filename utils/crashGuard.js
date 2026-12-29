@@ -11,7 +11,7 @@ export const describeError = (e) => ({
 });
 
 export const errorReport = (info, version) => [
-  'تقرير خطأ من تطبيق المدرسة',
+  'تقرير خطأ من تطبيق Bibo Tutor',
   `الإصدار: ${version || '-'}`,
   `الوقت: ${(info && info.at) || '-'}`,
   `الخطأ: ${(info && info.message) || '-'}`,

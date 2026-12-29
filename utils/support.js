@@ -2,7 +2,7 @@
 export const SUPPORT_EMAIL = ''; // اكتب بريد الدعم هنا. إن بقي فارغاً يُفتح الإبلاغ عبر قائمة المشاركة.
 
 export const supportReport = ({ version, platform, gradeId }) => [
-  'تقرير مشكلة من تطبيق المدرسة',
+  'تقرير مشكلة من تطبيق Bibo Tutor',
   `الإصدار: ${version || '-'}`,
   `النظام: ${platform || '-'}`,
   `الصف: ${gradeId || '-'}`,
@@ -13,4 +13,4 @@ export const supportReport = ({ version, platform, gradeId }) => [
 ].join('\n');
 
 export const supportMailto = (body, to = SUPPORT_EMAIL) =>
-  `mailto:${to}?subject=${encodeURIComponent('بلاغ عن مشكلة في تطبيق المدرسة')}&body=${encodeURIComponent(body)}`;
+  `mailto:${to}?subject=${encodeURIComponent('بلاغ عن مشكلة في تطبيق Bibo Tutor')}&body=${encodeURIComponent(body)}`;

@@ -95,10 +95,34 @@ export function lessonStats(lesson) {
 }
 
 // نسبة التقدم في الباب (0 إلى 100) من موضع الطالب: ti = الدرس (-1 للترحيب)، phase = intro|steps|worked|guided|wrap، si = الخطوة.
+// خاتمة الدرس: التطبيق الحياتي والسؤال الختامي إن وُجدا، ومعهما خلاصة ما تعلمه بعد الخطوات.
+export const hasEnd = (t) => hasWrap(t) || !!(t && (t.steps || []).length);
+
+// يقسّم شرح الخطوة إلى أجزاء قصيرة تظهر واحداً بعد آخر (جملتان أو نحو 140 حرفاً)، دون تغيير النص.
+export function stepChunks(body) {
+  const out = [];
+  String(body || '').split(/\n+/).forEach((line) => {
+    let cur = ''; let n = 0;
+    line.split(/(?<=[.؟!۔])\s+/).map((x) => x.trim()).filter(Boolean).forEach((s) => {
+      // الأجزاء القصيرة جداً (مثل ترقيم «1.») تلتصق بما بعدها
+      if (cur.length >= 15 && (n >= 2 || cur.length + s.length > 140)) { out.push(cur); cur = s; n = 1; } else { cur = cur ? `${cur} ${s}` : s; n += 1; }
+    });
+    if (cur) out.push(cur);
+  });
+  return out;
+}
+
+// التسخين الحقيقي فقط: يُخفى السؤال العام الذي جوابه جملة المقدمة نفسها.
+const plain = (s) => String(s || '').replace(/[\u064B-\u0652\s.،؟!:]/g, '');
+export function realWarmUp(t) {
+  const same = new Set([t && t.learn, t && t.idea].map(plain).filter(Boolean));
+  return ((t && t.warmUp) || []).filter((w) => !/ماذا تعرف عن موضوع/.test(w.text || '') && !same.has(plain(w.answer)));
+}
+
 export function lessonProgress({ ti, phase, si, topics }) {
   const list = topics || [];
   const gN = (t) => (t.guided && Array.isArray(t.guided.steps) ? t.guided.steps.length : 0);
-  const size = (t) => 1 + (t.steps || []).length + workedOf(t).length + gN(t) + (hasWrap(t) ? 1 : 0);
+  const size = (t) => 1 + (t.steps || []).length + workedOf(t).length + gN(t) + (hasEnd(t) ? 1 : 0);
   const total = list.reduce((n, t) => n + size(t), 0);
   if (!total || ti < 0) return 0;
   if (ti >= list.length) return 100;

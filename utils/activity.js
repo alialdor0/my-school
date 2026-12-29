@@ -78,3 +78,11 @@ export function fmtDuration(secs) {
   const h = Math.floor(m / 60); const r = m % 60;
   return r ? `${h} ساعة و${r} دقيقة` : `${h} ساعة`;
 }
+
+// ثواني كل مادة في كل يوم (آخر 60 يوماً)، لتقرير ولي الأمر الأسبوعي.
+export function addSubjDay(subjDay, day, subject, secs) {
+  const sd = { ...(subjDay || {}) };
+  sd[day] = { ...(sd[day] || {}), [subject]: ((sd[day] || {})[subject] || 0) + secs };
+  Object.keys(sd).sort().slice(0, Math.max(0, Object.keys(sd).length - 60)).forEach((k) => { delete sd[k]; });
+  return sd;
+}

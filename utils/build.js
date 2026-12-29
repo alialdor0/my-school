@@ -6,7 +6,7 @@ import { isOfficialKind, baseExamId } from './examPolicy';
 
 export const minutesForN = (n) => Math.max(3, Math.round(n * 1.5));
 
-function shuffle(arr, rng = Math.random) {
+export function shuffle(arr, rng = Math.random) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;

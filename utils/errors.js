@@ -1,7 +1,8 @@
 // مركز مراجعة الأخطاء: لكل سؤال أخطأ فيه الطالب سجل: w عدد الأخطاء، r الإجابات الصحيحة المتتالية بعد آخر خطأ، m متقن، g أُعطيت جوهرة الإتقان.
-export const MASTER_AFTER = 2;
-// تكرار متباعد: بعد الخطأ يستحق السؤال المراجعة فوراً، وبعد أول إجابة صحيحة يعود بعد يومين، وبعد الثانية يُتقَن.
-export const INTERVAL_DAYS = [2];
+// تكرار متباعد: بعد الخطأ يستحق السؤال المراجعة فوراً، ثم يعود بعد يوم و3 و7 و14 و30 يوماً، ويُتقَن بعد الإجابة الصحيحة في آخرها.
+// الإجابة الصحيحة قبل الموعد لا تقدّم السؤال في السلّم.
+export const INTERVAL_DAYS = [1, 3, 7, 14, 30];
+export const MASTER_AFTER = INTERVAL_DAYS.length + 1;
 export const SESSION_SIZE = 5;
 const DAY = 86400000;
 const plusDays = (iso, d) => { const t = new Date(iso).getTime(); return Number.isNaN(t) ? iso : new Date(t + d * DAY).toISOString(); };
@@ -13,7 +14,7 @@ export function applyDetails(errors, details, nowIso) {
     const e = next[q.id];
     if (fraction < 1) {
       next[q.id] = { w: (e ? e.w : 0) + 1, r: 0, first: e ? e.first : nowIso, last: nowIso, m: false, g: e ? !!e.g : false, due: nowIso };
-    } else if (e && !e.m) {
+    } else if (e && !e.m && !(e.due && e.due > nowIso)) {
       const r = (e.r || 0) + 1; const m = r >= MASTER_AFTER;
       const g = e.g || m;
       if (m && !e.g) gems += 1;

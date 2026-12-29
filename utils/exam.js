@@ -121,7 +121,7 @@ export function withFixed(result, ids) {
 // هل صُحّح الخطأ؟ الإجابة التي كتبها بيبو لا تُحسب تصحيحاً.
 export function isFixed(q, a) {
   if (!isAnswered(a) || (a && typeof a === 'object' && a.filled)) return false;
-  return gradeQuestion(q, a && typeof a === 'object' && !Array.isArray(a) && a.hints ? { ...a, hints: 0 } : a) === 1;
+  return gradeQuestion(q, a && typeof a === 'object' && !Array.isArray(a) && (a.hints || a.bank) ? { ...a, hints: 0, bank: false } : a) === 1;
 }
 
 export function correctText(q) {

@@ -38,11 +38,14 @@ export function coachCandidates(gradeId, gp, now = new Date(), ctx = {}) {
   const byChapter = {};
   open.forEach((id) => { const h = idx.byId[id]; if (!h || !h.ch) return; const k = `${h.book.id}:${h.ch.id}`; (byChapter[k] = byChapter[k] || { h, ids: [], w: 0 }); byChapter[k].ids.push(id); byChapter[k].w += errors[id].w || 0; });
   const worst = Object.keys(byChapter).map((k) => ({ k, ...byChapter[k] })).filter((x) => x.w >= 2)
-    .map((x) => ({ ...x, since: daysSince(touch[x.k], nowMs) })).filter((x) => x.since === null || x.since >= 3)
+    .map((x) => ({ ...x, since: daysSince(touch[x.k], nowMs) })).filter((x) => x.w >= 3 || x.since === null || x.since >= 3)
     .sort((a, b) => b.w - a.w)[0];
   if (worst) {
     out.push(task(`errch:${worst.k}`, 'high', { icon: '🔁', minutes: 5, title: `راجع أخطاءك في ${worst.h.ch.title}`, body: `${worst.ids.length} أسئلة تنتظر`,
-      why: `أخطأت ${worst.w} مرات في هذا الباب ${worst.since === null ? 'ولم تراجعه من قبل' : `ولم تلمسه منذ ${worst.since} أيام`}`, cta: 'ابدأ المراجعة', action: { type: 'review', ids: worst.ids.slice(0, 5) } }));
+      why: `أخطأت ${worst.w} مرات في هذا الباب ${worst.since === null ? 'ولم تراجعه من قبل' : worst.since >= 1 ? `ولم تلمسه منذ ${worst.since} أيام` : 'وراجعته اليوم'}`, cta: 'ابدأ المراجعة', action: { type: 'review', ids: worst.ids.slice(0, 5) } }));
+  }
+  if (worst && worst.h.ch.lesson && !(gp.lessonsDone || {})[worst.k]) {
+    out.push(task(`lesson:${worst.k}`, 'high', { icon: '👣', minutes: 3, title: `ادرس «${worst.h.ch.title}» خطوة بخطوة`, body: 'ثم أعد أسئلة مشابهة', why: 'لم تتعلم درس هذا الباب بعد', cta: 'ابدأ الدرس', action: { type: 'lesson', bookId: worst.h.book.id, chapterId: worst.h.ch.id } }));
   }
   // 4) بطاقات مستحقة
   const due = dueCards(gp.notes || [], today);

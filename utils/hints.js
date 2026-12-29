@@ -25,10 +25,12 @@ export function nextHint(typed, model) {
   return { word: p[k], text: `${p.slice(0, k + 1).join(' ')} ` };
 }
 
+// بنك الكلمات يُخصم له ما يعادل تلميحين.
+export const BANK_HINTS = 2;
 export const penaltyOf = (a) => {
   if (!a || typeof a !== 'object') return 0;
   if (a.filled) return FILL_PENALTY;
-  return Math.min(MAX_PENALTY, HINT_COST * (a.hints || 0));
+  return Math.min(MAX_PENALTY, HINT_COST * ((a.hints || 0) + (a.bank ? BANK_HINTS : 0)));
 };
 export const applyPenalty = (fraction, a) => fraction * (1 - penaltyOf(a));
 
@@ -39,7 +41,7 @@ export function assistSummary(details, answers) {
     if (!a || typeof a !== 'object') return false;
     if (q.type === 'pick') return q.items.map((it) => walk(it, a[it.id])).some(Boolean);
     if (a.filled) { filled += 1; return true; }
-    if (a.hints) { hints += a.hints; return true; }
+    if (a.hints || a.bank) { hints += (a.hints || 0) + (a.bank ? BANK_HINTS : 0); return true; }
     return false;
   };
   const helps = (answers && answers.__helps) || {};

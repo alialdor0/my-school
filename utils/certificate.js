@@ -31,7 +31,7 @@ h1{color:#1F5C4A;font-size:38px;margin:0 0 6px}.k{color:#8A5A00;font-size:20px;m
 .n{font-size:34px;font-weight:bold;margin:14px 0}.t{font-size:26px;margin:12px 0;color:#1F5C4A}
 .p{font-size:20px;margin:10px 0}.s{margin-top:40px;color:#555;font-size:15px}</style></head><body><div class="frame">
 <h1>شهادة إنجاز</h1><div class="k">${esc(kindLabel)}</div>
-<div class="p">تشهد المدرسة الإلكترونية بأن الطالب</div><div class="n">${esc(name)}</div>
+<div class="p">يشهد تطبيق Bibo Tutor بأن الطالب</div><div class="n">${esc(name)}</div>
 <div class="p">${esc(school)}، الصف ${esc(gradeName)}، الشعبة ${esc(section)}</div>
 <div class="p">قد أتمّ بنجاح</div><div class="t">${esc(title)}</div>
 ${percent !== null && percent !== undefined ? `<div class="p">بنسبة نجاح ${percent} من 100</div>` : ''}
