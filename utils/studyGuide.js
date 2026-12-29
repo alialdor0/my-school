@@ -63,7 +63,7 @@ export function guideBlocks(chapter, questions) {
     qs.forEach((q, i) => {
       b.push(['p', `${i + 1}) ${clean(q.text)}`]);
       if (q.type === 'mcq') b.push(['l', `الخيارات: ${(q.options || []).join(' ، ')}`]);
-      if (q.type === 'self') b.push(['n', `الجواب النموذجي: ${answerText(q)}`]);
+      b.push(['n', `${q.type === 'self' ? 'الجواب النموذجي' : 'الجواب'}: ${answerText(q)}`]);
       lines(q.why).forEach((l) => b.push(['n', l]));
     });
   }
