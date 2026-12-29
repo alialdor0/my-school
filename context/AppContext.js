@@ -8,7 +8,7 @@ import { pickTheme, FONT_SCALES } from '../theme';
 import { setFeedbackSettings } from '../utils/feedback';
 import { addSnapshot, backupDue } from '../utils/backup';
 import { DEFAULT_SETTINGS, blankProfile, deleteState, hydrate, importState, loginState, logoutState, mapActive } from '../utils/profiles';
-import { addTo, todayKey } from '../utils/activity';
+import { addSubjDay, addTo, todayKey } from '../utils/activity';
 import { appendEvents, makeEvent } from '../utils/learningEvents';
 import { STORE_ITEMS } from '../data/store';
 
@@ -75,11 +75,7 @@ export function AppProvider({ children }) {
     const out = { activity: addTo(gp.activity, todayKey(), patch) };
     if (subject && patch.secs) {
       out.subjTime = { ...(gp.subjTime || {}), [subject]: ((gp.subjTime || {})[subject] || 0) + patch.secs };
-      // ثواني كل مادة في كل يوم (آخر 60 يوماً)، لتقرير ولي الأمر الأسبوعي.
-      const day = todayKey(); const sd = { ...(gp.subjDay || {}) };
-      sd[day] = { ...(sd[day] || {}), [subject]: ((sd[day] || {})[subject] || 0) + patch.secs };
-      Object.keys(sd).sort().slice(0, Math.max(0, Object.keys(sd).length - 60)).forEach((k) => { delete sd[k]; });
-      out.subjDay = sd;
+      out.subjDay = addSubjDay(gp.subjDay, todayKey(), subject, patch.secs);
     }
     return out;
   }), [patchGrade]);

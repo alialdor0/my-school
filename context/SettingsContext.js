@@ -1,4 +1,5 @@
-// سياق الإعدادات المستقل: الإعدادات لها تخزينها ومزوّدها، فتغييرها لا يعيد بناء حالة الطالب، والعكس.
+// سياق الإعدادات المستقل: الإعدادات لها تخزينها ومزوّدها، فتغييرها لا يعيد بناء حالة الطالب المخزَّنة.
+// لكن useApp() يعرض settings ضمن قيمته، فتغيير أي إعداد ما زال يعيد تصيير مستهلكيه.
 // الخطوة الأولى من تقسيم AppContext. useApp() ما زال يعرض settings وupdateSettings للتوافق.
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
