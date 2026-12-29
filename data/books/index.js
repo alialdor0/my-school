@@ -78,6 +78,18 @@ import M1_ET_NOTES from './m1/m1-ethics-notes';
 import M1_IS_LESSONS from './m1/m1-islamic-lessons';
 import M1_IS_EXAMS from './m1/m1-islamic-exams';
 import M1_IS_NOTES from './m1/m1-islamic-notes';
+import H4_GE_LESSONS from './h4/h4-geography-lessons';
+import H4_GE_EXAMS from './h4/h4-geography-exams';
+import H4_GE_NOTES from './h4/h4-geography-notes';
+import H4_HI_LESSONS from './h4/h4-history-lessons';
+import H4_HI_EXAMS from './h4/h4-history-exams';
+import H4_HI_NOTES from './h4/h4-history-notes';
+import H4_MA_LESSONS from './h4/h4-math-lessons';
+import H4_MA_EXAMS from './h4/h4-math-exams';
+import H4_MA_NOTES from './h4/h4-math-notes';
+import H4_SO_LESSONS from './h4/h4-sociology-lessons';
+import H4_SO_EXAMS from './h4/h4-sociology-exams';
+import H4_SO_NOTES from './h4/h4-sociology-notes';
 import H4_AR_LESSONS from './h4/h4-arabic-lessons';
 import H4_AR_EXAMS from './h4/h4-arabic-exams';
 import H4_AR_NOTES from './h4/h4-arabic-notes';
@@ -246,6 +258,10 @@ const H4_BOOKS = () => [
   ...[1, 2].map((part) => buildBook({ id: `h4ar${part}`, part, subject: 'اللغة العربية', title: `اللغة العربية: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: H4_AR_LESSONS, exams: H4_AR_EXAMS, notes: H4_AR_NOTES })),
   buildBook({ id: 'h4en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: H4_EN_LESSONS, exams: H4_EN_EXAMS, notes: H4_EN_NOTES }),
   buildBook({ id: 'h4is1', subject: 'التربية الإسلامية', title: 'القرآن الكريم والتربية الإسلامية', lessons: H4_IS_LESSONS, exams: H4_IS_EXAMS, notes: H4_IS_NOTES }),
+  buildBook({ id: 'h4ma1', subject: 'الرياضيات', title: 'الرياضيات (الأدبي)', lessons: H4_MA_LESSONS, exams: H4_MA_EXAMS, notes: H4_MA_NOTES }),
+  buildBook({ id: 'h4hi1', subject: 'التاريخ', title: 'تاريخ الحضارة', lessons: H4_HI_LESSONS, exams: H4_HI_EXAMS, notes: H4_HI_NOTES }),
+  buildBook({ id: 'h4ge1', subject: 'الجغرافية', title: 'الجغرافية', lessons: H4_GE_LESSONS, exams: H4_GE_EXAMS, notes: H4_GE_NOTES }),
+  buildBook({ id: 'h4so1', subject: 'علم الاجتماع', title: 'علم الاجتماع', lessons: H4_SO_LESSONS, exams: H4_SO_EXAMS, notes: H4_SO_NOTES }),
 ];
 
 // كتب حقيقية لكل صف تُضاف هنا. الصفوف التي ليس لها كتب حقيقية تعرض الكتب التجريبية.
