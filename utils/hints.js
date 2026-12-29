@@ -30,7 +30,8 @@ export const BANK_HINTS = 2;
 export const penaltyOf = (a) => {
   if (!a || typeof a !== 'object') return 0;
   if (a.filled) return FILL_PENALTY;
-  return Math.min(MAX_PENALTY, HINT_COST * ((a.hints || 0) + (a.bank ? BANK_HINTS : 0)));
+  // المساعدة الأولى في كل سؤال مجانية.
+  return Math.min(MAX_PENALTY, HINT_COST * Math.max(0, (a.hints || 0) + (a.bank ? BANK_HINTS : 0) - 1));
 };
 export const applyPenalty = (fraction, a) => fraction * (1 - penaltyOf(a));
 

@@ -130,9 +130,16 @@ export function stepLine(q, step, index, ctx = {}) {
   return `الإجابة تبدأ بحرف «${l.first}» وتتكون من ${lettersCount(l.len)}.`;
 }
 
+// ما الذي ستفعله المساعدة التالية، وكم تخصم. يُعرض قبل أن يقبلها الطالب.
+const WHAT = { where: 'سأدلّك على صفحة الإجابة.', eliminate: 'سأحذف لك خياراً خاطئاً.', letter: 'سأعطيك أول حرف.', mask: 'سأعطيك بعض الحروف.', reveal: 'سأضع لك القطعة التالية.', think: 'سأعطيك طريقة للتفكير.', pair: 'سأصل لك زوجاً واحداً.', next: 'سأذكر لك العنصر التالي.', recall: 'سأدلّك على القسم المناسب من الملخص.' };
+export function offerLine(steps, n) {
+  const cost = helpPenaltyPct(n + 1) - helpPenaltyPct(n);
+  return `${WHAT[(steps[n] || {}).kind] || 'سأساعدك.'}\n${cost ? `يُخصم ${cost}٪ من درجة هذا السؤال.` : 'مجانية، لا خصم.'}`;
+}
+
 // كل الأسطر التي ظهرت بعد n مساعدة، بالترتيب.
 export const helpLines = (q, n, ctx) => helpSteps(q, ctx).slice(0, n || 0).map((s, i) => stepLine(q, s, i, ctx));
 
 export const helpIntro = (steps) => (steps.length
-  ? `فكّر أولاً وأجب بنفسك. وإن احتجت فاسألني، لكن كل مساعدة تخصم ${helpCostPct}٪ من درجة السؤال.`
+  ? `المساعدة الأولى مجانية، وكل مساعدة بعدها تخصم ${helpCostPct}٪ من درجة السؤال.`
   : 'لا توجد مساعدة متاحة لهذا السؤال. اعتمد على ما تعلّمته.');
