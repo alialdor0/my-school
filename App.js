@@ -55,7 +55,7 @@ function Root() {
   }
   return (
     <>
-      <StatusBar style={settings.darkMode || (settings.highContrast && settings.darkMode) ? 'light' : 'dark'} />
+      <StatusBar style={settings.darkMode ? 'light' : 'dark'} />
       {screen}
     </>
   );
