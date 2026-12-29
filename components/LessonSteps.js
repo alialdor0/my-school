@@ -4,6 +4,7 @@
 // بيانات الباب: ch.lesson = { welcome, topics: [{ n, title, page, learn, idea, examples[], tip, steps[], guided, bibo }] }
 // الحقول الموسّعة (اختيارية): intro وobjectives وwarmUp (قبل الشرح)، وفي كل خطوة mistake وcheck، وworkedExamples (أمثلة محلولة بأسباب خطواتها)،
 // وrealWorld وexitTicket (خاتمة الدرس). الأبواب التي لا تحمل هذه الحقول تُعرض كما كانت.
+import { newShuffle } from '../utils/salt';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
@@ -51,6 +52,7 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
   // صفحات المقدمة: ماذا سنتعلم، ثم التسخين. الفكرة تُؤخَّر إلى الخلاصة إلا في درس بلا خطوات.
   const pagesOf = (x) => ['goal', ...(realWarmUp(x).length ? ['warm'] : []), ...(!(x.steps || []).length ? ['idea'] : [])];
   const pages = t ? pagesOf(t) : [];
+  useState(() => newShuffle()); // ترتيب خيارات جديد لكل دخول إلى الدرس
   const canTry = !!(t && t.guided && (t.guided.steps || []).length); // تمرين فارغ لا يُفتح
   const stepKey = `${ti}:${si}`;
   const partsOf = (st) => [...stepChunks(st.body).map((text) => ({ text })), ...(st.eg ? [{ text: `مثال: ${st.eg}`, eg: true }] : [])];
@@ -198,7 +200,7 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
   const afterStepsLabel = workedOf(t).length ? 'الأمثلة المحلولة' : (canTry ? 'الآن جرّب بنفسك' : (hasEnd(t) ? 'خلاصة الدرس' : 'الدرس التالي'));
 
   if (phase === 'intro') {
-    const obj = t.objectives || []; const wu = realWarmUp(t); const page = pages[ip] || 'goal';
+    const wu = realWarmUp(t); const page = pages[ip] || 'goal';
     const hasSteps = (t.steps || []).length > 0;
     const lastPage = ip >= pages.length - 1;
     const first = hasSteps ? 'steps' : (workedOf(t).length ? 'worked' : (canTry ? 'guided' : null));
@@ -209,25 +211,20 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
         {reader}
         {page === 'goal' ? (
           <>
-            {t.bibo && t.bibo.say ? <Card><BiboCharacter state="idea" size={56} layout="row" message={t.bibo.say} /></Card> : null}
             <Card>
               <Txt weight="800" color={theme.primary}>ماذا سنتعلم؟</Txt>
               {t.intro ? (
                 <>
-                  <Txt>{t.intro.relation}</Txt>
                   <Txt style={{ marginTop: 6 }}>{t.intro.willLearn}</Txt>
                   {t.intro.example ? <Txt weight="700" style={{ marginTop: 8 }}>{`مثال: ${t.intro.example}`}</Txt> : null}
                 </>
               ) : <Txt>{t.learn}</Txt>}
-              {obj.length ? <Txt color={theme.sub} size={13} style={{ marginTop: 10 }}>بعد هذا الدرس تستطيع أن:</Txt> : null}
-              {obj.map((o, i) => <Txt key={i}>{`${i + 1}) ${o}`}</Txt>)}
             </Card>
           </>
         ) : null}
         {page === 'warm' ? (
           <Card>
             <Txt weight="800" color={theme.primary}>تسخين قبل البدء</Txt>
-            <Txt color={theme.sub} size={13}>فكّر في الجواب أولاً ثم اكشفه لتتأكد مما تتذكره.</Txt>
             {wu.map((w, i) => (
               <View key={i} style={{ marginTop: 8 }}>
                 <Txt weight="700">{`${i + 1}) ${w.text}`}</Txt>

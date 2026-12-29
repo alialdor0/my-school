@@ -1,28 +1,25 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { useApp } from '../context/AppContext';
-import { helpCostPct, helpIntro, helpPenaltyPct } from '../utils/biboHelp';
+import { helpPenaltyPct, offerLine } from '../utils/biboHelp';
 import BiboCharacter from './BiboCharacter';
 import { Btn, Card, Txt } from './UI';
 
-// لوحة مساعدة بيبو تحت السؤال في وضع التدريب: يطلب الطالب مساعدة فيظهر سطر جديد، وكل مساعدة تخصم 10٪.
-// السطور السابقة تبقى ظاهرة، وتُعلَن الجديدة لقارئ الشاشة.
+// مساعدة بيبو في التدريب: لا يظهر إلا زر. عند الضغط يشرح ما سيفعله وكم يخصم، والأولى مجانية.
 export default function BiboHelp({ steps, n, lines, onAsk }) {
   const { theme } = useApp();
   const left = steps.length - n;
-  const last = lines[lines.length - 1];
+  const ask = () => Alert.alert('مساعدة بيبو', offerLine(steps, n), [{ text: 'لا، شكراً', style: 'cancel' }, { text: 'ساعدني', onPress: onAsk }]);
   return (
-    <Card style={{ marginTop: 12 }}>
-      <BiboCharacter key={n} state={n ? 'idea' : 'thinking'} silent={!n} size={56} layout="row" message={last || helpIntro(steps)} />
-      {lines.length > 1 ? lines.slice(0, -1).map((l, i) => <Txt key={i} size={14} color={theme.sub} style={{ marginTop: 6 }}>{`• ${l}`}</Txt>) : null}
+    <View style={{ marginTop: 8 }}>
       {n ? (
-        <View accessible accessibilityLiveRegion="polite">
-          <Txt size={13} weight="700" color={theme.danger} style={{ marginTop: 6 }}>{`خُصم حتى الآن ${helpPenaltyPct(n)}٪ من درجة هذا السؤال.`}</Txt>
-        </View>
+        <Card>
+          <BiboCharacter key={n} state="idea" size={48} layout="row" message={lines[lines.length - 1]} />
+          {lines.slice(0, -1).map((l, i) => <Txt key={i} size={14} color={theme.sub} style={{ marginTop: 6 }}>{`• ${l}`}</Txt>)}
+          {helpPenaltyPct(n) ? <Txt size={14} weight="700" color={theme.danger} style={{ marginTop: 6 }}>{`الخصم: ${helpPenaltyPct(n)}٪`}</Txt> : null}
+        </Card>
       ) : null}
-      {left > 0
-        ? <Btn title={`اسأل بيبو (خصم ${helpCostPct}٪)`} kind="outline" onPress={onAsk} />
-        : <Txt size={13} color={theme.sub} style={{ marginTop: 6 }}>استعملت كل مساعدات بيبو لهذا السؤال.</Txt>}
-    </Card>
+      {left > 0 ? <Btn title={n ? '🐦 مساعدة أخرى' : '🐦 ساعدني يا بيبو'} kind="outline" onPress={ask} /> : null}
+    </View>
   );
 }

@@ -1,5 +1,6 @@
 // تصحيح الأخطاء بعد النتيجة: تُعرض الأسئلة الخاطئة واحداً واحداً، ومن يصححها يأخذ درجتها كاملة.
 // لا يُعرض الجواب الصحيح: يظهر «صح» أو «خطأ» فقط، ويستطيع الطالب إعادة المحاولة أو التخطي.
+import { newShuffle } from '../utils/salt';
 import { announce } from '../utils/announce';
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -9,9 +10,9 @@ import { fail, success } from '../utils/feedback';
 import Question from './Questions';
 import { Btn, Card, Txt } from './UI';
 
-export default function FixMistakes({ questions, onDone }) {
+export default function FixMistakes({ questions, onDone, onRight }) {
   const { theme } = useApp();
-  const [list] = useState(questions);
+  const [list] = useState(() => { newShuffle(); return questions; });
   const [i, setI] = useState(0);
   const [ans, setAns] = useState(undefined);
   const [res, setRes] = useState(null); // null | 'ok' | 'bad'
@@ -24,7 +25,7 @@ export default function FixMistakes({ questions, onDone }) {
   const check = () => {
     const ok = isFixed(q, ans);
     setRes(ok ? 'ok' : 'bad');
-    if (ok) { setFixed((f) => [...f, q.id]); success(); } else fail();
+    if (ok) { setFixed((f) => [...f, q.id]); success(); if (onRight) onRight(); } else fail();
     announce(ok ? 'صح' : 'خطأ');
   };
   const retry = () => { setAns(undefined); setRes(null); setTries(tries + 1); };
@@ -32,8 +33,7 @@ export default function FixMistakes({ questions, onDone }) {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
-      <Txt size={22} weight="800" accessibilityRole="header">{`تصحيح الأخطاء: ${i + 1} من ${list.length}`}</Txt>
-      <Txt color={theme.sub} style={{ marginBottom: 8 }}>إذا صححت السؤال أخذت درجته كاملة.</Txt>
+      <Txt size={22} weight="800" accessibilityRole="header">{`أخطاؤك: ${i + 1} من ${list.length}`}</Txt>
       <Question key={`${q.id}:${tries}`} q={q} answer={ans} onChange={(v) => { if (res !== 'ok') { setAns(v); setRes(null); } }} />
       {res ? (
         <Card style={{ borderColor: res === 'ok' ? theme.primary : theme.danger, borderWidth: 2 }}>
@@ -43,8 +43,7 @@ export default function FixMistakes({ questions, onDone }) {
       {!res ? <Btn title="تحقق" disabled={!isAnswered(ans)} onPress={check} /> : null}
       {res === 'bad' ? <Btn title="حاول مرة أخرى" onPress={retry} /> : null}
       <View style={{ marginTop: 8 }}>
-        <Btn title={res === 'ok' ? (last ? 'اعرض مجموعي' : 'السؤال التالي') : (last ? 'إنهاء التصحيح' : 'تخطَّ هذا السؤال')} kind={res === 'ok' ? undefined : 'outline'} onPress={next} />
-        <Btn title="العودة إلى النتيجة" kind="outline" onPress={() => onDone(fixed)} />
+        <Btn title={res === 'ok' ? (last ? 'العودة إلى النتيجة' : 'السؤال التالي') : (last ? 'إنهاء' : 'تخطَّ')} kind={res === 'ok' ? undefined : 'outline'} onPress={next} />
       </View>
     </ScrollView>
   );

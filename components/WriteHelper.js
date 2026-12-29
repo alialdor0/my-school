@@ -1,6 +1,6 @@
 // أدوات فوق حقل الإجابة: ريشات الطول، بدايات الجمل، رموز الرياضيات، حذف آخر كلمة، وبنك الكلمات.
 import React from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { MATH_SYMBOLS, append, isList, meter, newPoint, starters, undoWord, wordBank } from '../utils/writeAids';
 import { HINT_COST, BANK_HINTS } from '../utils/hints';
@@ -35,7 +35,7 @@ export default function WriteHelper({ q, model, text, numeric, defer, bankOpen, 
           <Row style={{ flexWrap: 'wrap' }}>{bank.map((w, i) => <Chip key={`${w}:${i}`} label={w} onPress={() => onText(append(text, w))} />)}</Row>
         </View>
       ) : null}
-      {bank && !bankOpen ? <Btn title={`🧩 كوّن الإجابة من بنك الكلمات (خصم ${Math.round(BANK_HINTS * HINT_COST * 100)}٪)`} kind="outline" onPress={onOpenBank} /> : null}
+      {bank && !bankOpen ? <Btn title="🧩 بنك الكلمات" kind="outline" onPress={() => Alert.alert('بنك الكلمات', `تظهر لك كلمات الإجابة مخلوطة فترتبها بالضغط. يُعدّ تلميحين: يُخصم ${Math.round((BANK_HINTS - 1) * HINT_COST * 100)}٪ إن لم تطلب مساعدة قبله، وإلا ${Math.round(BANK_HINTS * HINT_COST * 100)}٪.`, [{ text: 'إلغاء', style: 'cancel' }, { text: 'افتحه', onPress: onOpenBank }])} /> : null}
     </View>
   );
 }
