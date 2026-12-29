@@ -203,8 +203,8 @@ export function WritingAuto({ q, model, answer, onChange, label, defer }) {
             </View>
           </Card>
           {!numeric && !filled ? <Card><Txt weight="700">كلماتك مقارنة بالنموذج</Txt><Marks own items={checkOwn(a.orig !== undefined ? a.orig : a.text, target)} /></Card> : null}
-          <Card><AnswerBlock q={q} answer={a} title="الإجابة النموذجية" text={model} /></Card>
-          <Explain q={q} answer={a} startOpen />
+          <Card><AnswerBlock q={q} answer={a} title="الإجابة النموذجية" text={model} withExplain={false} /></Card>
+          <Explain q={q} answer={a} />
         </View>
       )}
     </View>
