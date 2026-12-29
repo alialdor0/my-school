@@ -5,19 +5,20 @@ import { useApp } from '../context/AppContext';
 import { explainLayers } from '../utils/explain';
 import { correctText, gradeQuestion, isAnswered } from '../utils/exam';
 import Question from './Questions';
+import { lookupQ } from '../utils/qindex';
 import { Btn, Card, Txt } from './UI';
 
-const Tag = ({ reviewed, draft }) => <Txt size={12} color={reviewed ? '#1F5C4A' : '#5B6B63'}>{reviewed ? '✓ شرح مراجع' : draft ? 'مكتوب يدوياً مع السؤال، قيد مراجعة المعلم' : 'مستخرج آلياً من ملخص الباب'}</Txt>;
+const Tag = ({ reviewed, draft }) => { const { theme } = useApp(); return <Txt size={12} color={reviewed ? theme.primary : theme.sub}>{reviewed ? '✓ شرح مراجع' : draft ? 'مكتوب يدوياً مع السؤال، قيد مراجعة المعلم' : 'مستخرج آلياً من ملخص الباب'}</Txt>; };
 
 export default function MicroLesson({ q, answer, onOpenChapter }) {
   const { theme, gradeId, logActivity, recordEvents } = useApp();
-  const L = useMemo(() => explainLayers(gradeId, q, answer), [gradeId, q.id]);
+  const L = useMemo(() => explainLayers(gradeId, q, answer), [gradeId, q.id, answer]);
   const [ans, setAns] = useState(undefined); const [res, setRes] = useState(null);
   const empty = !L.simple && !L.example && !L.commonMistake && !L.checkQuestion;
   const check = () => {
     const f = gradeQuestion(L.checkQuestion, ans); const ok = f >= 1; setRes(ok ? 'ok' : 'bad');
     logActivity(gradeId, { questions: 1, correct: ok ? 1 : 0 });
-    recordEvents(gradeId, [{ type: 'question_answered', q: L.checkQuestion.id, f, s: L.source ? undefined : undefined }]);
+    recordEvents(gradeId, [{ type: 'question_answered', q: L.checkQuestion.id, f, s: (lookupQ(gradeId, L.checkQuestion.id) || {}).subject }]);
   };
   return (
     <Card style={{ marginTop: 8, borderColor: theme.accent, borderWidth: 2 }}>

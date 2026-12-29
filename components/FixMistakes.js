@@ -1,7 +1,8 @@
 // تصحيح الأخطاء بعد النتيجة: تُعرض الأسئلة الخاطئة واحداً واحداً، ومن يصححها يأخذ درجتها كاملة.
 // لا يُعرض الجواب الصحيح: يظهر «صح» أو «خطأ» فقط، ويستطيع الطالب إعادة المحاولة أو التخطي.
+import { announce } from '../utils/announce';
 import React, { useState } from 'react';
-import { AccessibilityInfo, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { isAnswered, isFixed } from '../utils/exam';
 import { fail, success } from '../utils/feedback';
@@ -24,7 +25,7 @@ export default function FixMistakes({ questions, onDone }) {
     const ok = isFixed(q, ans);
     setRes(ok ? 'ok' : 'bad');
     if (ok) { setFixed((f) => [...f, q.id]); success(); } else fail();
-    try { AccessibilityInfo.announceForAccessibility(ok ? 'صح' : 'خطأ'); } catch (e) {}
+    announce(ok ? 'صح' : 'خطأ');
   };
   const retry = () => { setAns(undefined); setRes(null); setTries(tries + 1); };
   const next = () => { if (last) onDone(fixed); else { setI(i + 1); retry(); } };

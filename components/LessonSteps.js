@@ -9,7 +9,9 @@ import { Alert, BackHandler, ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { gradeQuestion, isAnswered } from '../utils/exam';
 import { success, fail } from '../utils/feedback';
-import { hasWrap, lessonBack, lessonProgress, lessonSpeech, lessonStats, workedOf } from '../utils/lessons';
+import { hasEnd, lessonBack, lessonProgress, lessonSpeech, lessonStats, realWarmUp, stepChunks, workedOf } from '../utils/lessons';
+import { overlap, toks } from '../utils/explain';
+import { splitSentences } from '../utils/tts';
 import { callName, callTag } from '../utils/addressee';
 import Confetti from './Confetti';
 import Question from './Questions';
@@ -43,10 +45,18 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
   const [cRes, setCRes] = useState(null);         // null | 'ok' | 'bad'
   const [shown, setShown] = useState({});         // ما كشفه الطالب: أجوبة التسخين وحل التطبيق الحياتي وجواب التقويم الختامي
   const [exitText, setExitText] = useState('');
+  const [ip, setIp] = useState(0);              // صفحة المقدمة داخل الدرس
+  const [reveal, setReveal] = useState({});     // كم جزءاً ظهر من كل خطوة شرح
   const t = ti >= 0 ? topics[ti] : null;
+  // صفحات المقدمة: ماذا سنتعلم، ثم التسخين. الفكرة تُؤخَّر إلى الخلاصة إلا في درس بلا خطوات.
+  const pagesOf = (x) => ['goal', ...(realWarmUp(x).length ? ['warm'] : []), ...(!(x.steps || []).length ? ['idea'] : [])];
+  const pages = t ? pagesOf(t) : [];
+  const canTry = !!(t && t.guided && (t.guided.steps || []).length); // تمرين فارغ لا يُفتح
+  const stepKey = `${ti}:${si}`;
+  const partsOf = (st) => [...stepChunks(st.body).map((text) => ({ text })), ...(st.eg ? [{ text: `مثال: ${st.eg}`, eg: true }] : [])];
 
   const resetStep = () => { setAns(undefined); setRes(null); setTries(0); setCAns(undefined); setCRes(null); };
-  const nextTopic = () => { setPhase('intro'); setSi(0); resetStep(); setResume(null); setTi(ti + 1); };
+  const nextTopic = () => { setIp(0); setReveal({}); setPhase('intro'); setSi(0); resetStep(); setResume(null); setTi(ti + 1); };
   const gq = useMemo(() => (t && t.guided ? t.guided.steps.map((st, i) => stepQuestion(`g:${t.n}:${i}`, st)) : []), [ti]);
   // «الفحص السريع» في الخطوة الحالية (اختياري): سؤال اختيار من متعدد قصير لا يمنع الانتقال.
   const cq = useMemo(() => { const st = t && phase === 'steps' ? (t.steps || [])[si] : null; return st && st.check ? stepQuestion(`c:${t.n}:${si}`, st.check) : null; }, [ti, phase, si]);
@@ -54,7 +64,21 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
   useEffect(() => { setExitText(''); }, [ti]);
   const toggle = (k) => setShown((x) => ({ ...x, [k]: !x[k] }));
   // جمل القراءة لهذه الشاشة. تُحسب مرة لكل (درس، مرحلة، خطوة) حتى لا يعاد بناء الطابور مع كل رسم.
-  const queue = useMemo(() => lessonSpeech({ lesson, chapterTitle, ti, phase, si }).map((text) => ({ text })), [ti, phase, si]);
+  const shownCount = reveal[stepKey] || 1;
+  const queue = useMemo(() => {
+    let parts = null;
+    if (t && phase === 'intro') {
+      const page = pages[ip];
+      parts = page === 'goal' ? [t.title, 'ماذا سنتعلم؟', ...(t.intro ? [t.intro.relation, t.intro.willLearn] : [t.learn]), ...(t.objectives || [])]
+        : page === 'warm' ? ['تسخين قبل البدء', ...realWarmUp(t).map((w) => w.text)] : ['الفكرة', t.idea, ...(t.examples || [])];
+    } else if (t && phase === 'steps') {
+      const st = (t.steps || [])[si] || {}; const all = partsOf(st);
+      const full = resume !== null || shownCount >= all.length;
+      parts = [st.title, ...all.slice(0, full ? all.length : shownCount).map((x) => x.text), full && st.check ? `فحص سريع: ${st.check.ask}` : '', full && st.mistake && (!st.check || cRes) ? `خطأ شائع: ${st.mistake}` : ''];
+    }
+    const list = parts ? parts.filter(Boolean).flatMap((x) => splitSentences(x)) : lessonSpeech({ lesson, chapterTitle, ti, phase, si });
+    return list.map((text) => ({ text }));
+  }, [ti, phase, si, ip, shownCount, cRes]);
 
   // اكتمل الدرس: نسجّل ذلك مرة واحدة ليذكّر التطبيق الطالب بما لم يتعلمه بعد.
   const doneRef = useRef(false);
@@ -63,8 +87,12 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
   // رجوع مستوى واحداً: داخل الدرس يعود للخطوة السابقة، ومن الترحيب يخرج إلى الملخص.
   const goBack = () => {
     if (ti === -1 && pre !== null) { setPre(null); setPreAns(undefined); setPreRes(null); return; }   // من التمهيد نعود إلى الترحيب
+    if (phase === 'intro' && ip > 0 && ti < topics.length) { setIp(ip - 1); return; }
+    if (phase === 'steps' && resume !== null) { go('guided', resume); return; }   // من المراجعة إلى التمرين
     const to = lessonBack({ ti, phase, si, topics });
     if (!to) { onBack(); return; }
+    // العودة إلى مقدمة من خطوات الدرس نفسه تفتح آخر صفحاتها
+    setIp(to.phase === 'intro' && to.ti === ti && to.ti >= 0 ? pagesOf(topics[to.ti]).length - 1 : 0);
     setTi(to.ti); setPhase(to.phase); setSi(to.si); resetStep(); setResume(null);
   };
   const backRef = useRef(goBack); backRef.current = goBack;
@@ -74,7 +102,7 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
   }, []);
   const exit = () => Alert.alert('الخروج من الدرس', 'ستعود إلى ملخص الباب. هل تريد الخروج؟', [{ text: 'البقاء', style: 'cancel' }, { text: 'خروج', onPress: onBack }]);
 
-  const reader = <ListenBar queue={queue} resetKey={`${ti}:${phase}:${si}`} />;
+  const reader = <ListenBar queue={queue} resetKey={`${ti}:${phase}:${si}:${ip}:${shownCount}`} />;
   const top = <Back onPress={goBack} label={ti === -1 ? 'رجوع إلى الملخص' : 'رجوع'} />;
   const exitBtn = <Btn title="خروج إلى الملخص" kind="outline" onPress={exit} />;
 
@@ -143,7 +171,7 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
               ) : (
                 <>
                   <Txt weight="800" color={theme.primary} style={{ marginTop: 8 }} accessibilityLiveRegion="polite">{tRate === 'good' ? `ممتاز${tag}! شرحك للفكرة بنفسك دليل فهم.` : `لا بأس${tag}، راجع الدروس التي نسيتها ثم اشرحها مرة أخرى.`}</Txt>
-                  {tRate === 'review' ? <Btn title="أراجع الدروس من أولها" kind="outline" onPress={() => { setTRate(null); setTCheck(false); setPhase('intro'); setSi(0); resetStep(); setResume(null); setTi(0); }} /> : null}
+                  {tRate === 'review' ? <Btn title="أراجع الدروس من أولها" kind="outline" onPress={() => { setTRate(null); setTCheck(false); setPhase('intro'); setSi(0); resetStep(); setResume(null); setIp(0); setReveal({}); setTi(0); }} /> : null}
                 </>
               )}
             </>
@@ -164,37 +192,39 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
 
   // أول مرحلة بعد المقدمة: الشرح، فالأمثلة المحلولة، فالتمرين الموجّه
   const go = (to, at = 0) => { setPhase(to); setSi(at); setResume(null); resetStep(); };
-  const afterSteps = () => { if (workedOf(t).length) go('worked'); else if (t.guided) go('guided'); else nextTopic(); };
-  const afterWorked = () => { if (t.guided) go('guided'); else if (hasWrap(t)) go('wrap'); else nextTopic(); };
+  const finishTopic = () => { if (hasEnd(t)) go('wrap'); else nextTopic(); };
+  const afterSteps = () => { if (workedOf(t).length) go('worked'); else if (canTry) go('guided'); else finishTopic(); };
+  const afterWorked = () => { if (canTry) go('guided'); else finishTopic(); };
+  const afterStepsLabel = workedOf(t).length ? 'الأمثلة المحلولة' : (canTry ? 'الآن جرّب بنفسك' : (hasEnd(t) ? 'خلاصة الدرس' : 'الدرس التالي'));
 
   if (phase === 'intro') {
-    const obj = t.objectives || []; const wu = t.warmUp || [];
+    const obj = t.objectives || []; const wu = realWarmUp(t); const page = pages[ip] || 'goal';
     const hasSteps = (t.steps || []).length > 0;
-    const first = hasSteps ? 'steps' : (workedOf(t).length ? 'worked' : (t.guided ? 'guided' : null));
+    const lastPage = ip >= pages.length - 1;
+    const first = hasSteps ? 'steps' : (workedOf(t).length ? 'worked' : (canTry ? 'guided' : null));
     return (
       <ScrollView contentContainerStyle={{ padding: 20 }}>
         {top}
         {head}
         {reader}
-        {t.bibo && t.bibo.say ? <Card><BiboCharacter state="idea" size={56} layout="row" message={t.bibo.say} /></Card> : null}
-        <Card>
-          <Txt weight="800" color={theme.primary}>ماذا سنتعلم؟</Txt>
-          {t.intro ? (
-            <>
-              <Txt>{t.intro.relation}</Txt>
-              <Txt style={{ marginTop: 6 }}>{t.intro.willLearn}</Txt>
-              {t.intro.example ? <Txt weight="700" style={{ marginTop: 8 }}>{`مثال: ${t.intro.example}`}</Txt> : null}
-            </>
-          ) : <Txt>{t.learn}</Txt>}
-        </Card>
-        {obj.length ? (
-          <Card>
-            <Txt weight="800" color={theme.primary}>أهداف الدرس</Txt>
-            <Txt color={theme.sub} size={13}>بعد هذا الدرس تستطيع أن:</Txt>
-            {obj.map((o, i) => <Txt key={i}>{`${i + 1}) ${o}`}</Txt>)}
-          </Card>
+        {page === 'goal' ? (
+          <>
+            {t.bibo && t.bibo.say ? <Card><BiboCharacter state="idea" size={56} layout="row" message={t.bibo.say} /></Card> : null}
+            <Card>
+              <Txt weight="800" color={theme.primary}>ماذا سنتعلم؟</Txt>
+              {t.intro ? (
+                <>
+                  <Txt>{t.intro.relation}</Txt>
+                  <Txt style={{ marginTop: 6 }}>{t.intro.willLearn}</Txt>
+                  {t.intro.example ? <Txt weight="700" style={{ marginTop: 8 }}>{`مثال: ${t.intro.example}`}</Txt> : null}
+                </>
+              ) : <Txt>{t.learn}</Txt>}
+              {obj.length ? <Txt color={theme.sub} size={13} style={{ marginTop: 10 }}>بعد هذا الدرس تستطيع أن:</Txt> : null}
+              {obj.map((o, i) => <Txt key={i}>{`${i + 1}) ${o}`}</Txt>)}
+            </Card>
+          </>
         ) : null}
-        {wu.length ? (
+        {page === 'warm' ? (
           <Card>
             <Txt weight="800" color={theme.primary}>تسخين قبل البدء</Txt>
             <Txt color={theme.sub} size={13}>فكّر في الجواب أولاً ثم اكشفه لتتأكد مما تتذكره.</Txt>
@@ -207,14 +237,16 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
             ))}
           </Card>
         ) : null}
-        <Card>
-          <Txt weight="800" color={theme.primary}>الفكرة</Txt><Txt>{t.idea}</Txt>
-          {!workedOf(t).length && (t.examples || []).length ? <Txt weight="800" color={theme.primary} style={{ marginTop: 10 }}>أمثلة</Txt> : null}
-          {!workedOf(t).length ? (t.examples || []).map((e, i) => <Txt key={i}>{`• ${e}`}</Txt>) : null}
-          {t.tip ? <Txt weight="700" style={{ marginTop: 10 }}>{`💡 ${t.tip}`}</Txt> : null}
-        </Card>
-        <Btn title={hasSteps ? 'اشرح لي خطوة بخطوة' : (first === 'worked' ? 'الأمثلة المحلولة' : (t.guided ? 'ابدأ التمرين' : 'الدرس التالي'))}
-          onPress={() => { if (first) go(first); else nextTopic(); }} />
+        {page === 'idea' ? (
+          <Card>
+            <Txt weight="800" color={theme.primary}>الفكرة</Txt><Txt>{t.idea}</Txt>
+            {!workedOf(t).length && (t.examples || []).length ? <Txt weight="800" color={theme.primary} style={{ marginTop: 10 }}>أمثلة</Txt> : null}
+            {!workedOf(t).length ? (t.examples || []).map((e, i) => <Txt key={i}>{`• ${e}`}</Txt>) : null}
+            {t.tip ? <Txt weight="700" style={{ marginTop: 10 }}>{`💡 ${t.tip}`}</Txt> : null}
+          </Card>
+        ) : null}
+        <Btn title={!lastPage ? 'التالي' : (hasSteps ? 'ابدأ الشرح خطوة بخطوة' : (first === 'worked' ? 'الأمثلة المحلولة' : (canTry ? 'ابدأ التمرين' : 'الدرس التالي')))}
+          onPress={() => { if (!lastPage) setIp(ip + 1); else if (first) go(first); else finishTopic(); }} />
         {exitBtn}
       </ScrollView>
     );
@@ -222,7 +254,11 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
 
   if (phase === 'steps') {
     const st = t.steps[si]; const lastStep = si === t.steps.length - 1;
+    const parts = partsOf(st); const reviewing = resume !== null;
+    const count = reviewing ? parts.length : Math.min(shownCount, parts.length);
+    const full = count >= parts.length;
     const checkIt = () => { const ok = gradeQuestion(cq, cAns) === 1; setCRes(ok ? 'ok' : 'bad'); if (ok) success(); else fail(); };
+    const next = () => { if (!lastStep) { setSi(si + 1); return; } if (reviewing) go('guided', resume); else afterSteps(); };
     return (
       <ScrollView contentContainerStyle={{ padding: 20 }}>
         {top}
@@ -231,11 +267,13 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
         <Card style={{ borderColor: theme.accent, borderWidth: 2 }}>
           <Txt size={13} color={theme.sub}>{`الخطوة ${si + 1} من ${t.steps.length}`}</Txt>
           <Txt size={19} weight="800" style={{ marginVertical: 6 }}>{st.title}</Txt>
-          <Txt>{st.body}</Txt>
-          {st.eg ? <Txt weight="700" color={theme.primary} style={{ marginTop: 8 }}>{`مثال: ${st.eg}`}</Txt> : null}
-          {st.mistake ? <Txt weight="700" color={theme.danger} style={{ marginTop: 8 }}>{`⚠️ خطأ شائع: ${st.mistake}`}</Txt> : null}
+          {parts.slice(0, count).map((x, i) => (
+            <Txt key={i} weight={x.eg ? '700' : undefined} color={x.eg ? theme.primary : undefined} accessibilityLiveRegion={i === count - 1 ? 'polite' : undefined} style={{ marginTop: i ? 10 : 0 }}>{x.text}</Txt>
+          ))}
+          {full && st.mistake && (!cq || cRes) ? <Txt weight="700" color={theme.danger} style={{ marginTop: 10 }}>{`⚠️ خطأ شائع: ${st.mistake}`}</Txt> : null}
         </Card>
-        {cq ? (
+        {!full ? <Btn title={`أكمل الشرح ▾ (${count} من ${parts.length})`} onPress={() => setReveal({ ...reveal, [stepKey]: count + 1 })} /> : null}
+        {full && cq ? (
           <Card>
             <Txt weight="800" color={theme.primary}>فحص سريع</Txt>
             <Question key={cq.id} q={cq} answer={cAns} onChange={(v) => { if (cRes !== 'ok') { setCAns(v); setCRes(null); } }} />
@@ -244,9 +282,9 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
             {cRes !== 'ok' ? <Btn title="تحقق" kind="outline" disabled={!isAnswered(cAns)} onPress={checkIt} /> : null}
           </Card>
         ) : null}
-        <Btn title={lastStep ? (resume !== null ? 'العودة إلى التمرين' : (workedOf(t).length ? 'الأمثلة المحلولة' : (t.guided ? 'الآن جرّب بنفسك' : 'الدرس التالي'))) : 'الخطوة التالية'}
-          onPress={() => { if (!lastStep) { setSi(si + 1); return; } if (resume !== null && t.guided) { go('guided', resume); return; } afterSteps(); }} />
-        {si > 0 ? <Btn title="الخطوة السابقة" kind="outline" onPress={() => setSi(si - 1)} /> : null}
+        {reviewing ? <Btn title="العودة إلى التمرين" onPress={() => go('guided', resume)} /> : null}
+        {full && !(reviewing && lastStep) ? <Btn title={lastStep ? afterStepsLabel : 'الخطوة التالية'} kind={reviewing ? 'outline' : undefined} onPress={next} /> : null}
+        {si > 0 ? <Btn title="الخطوة السابقة" kind="outline" onPress={() => { setReveal({ ...reveal, [`${ti}:${si - 1}`]: 99 }); setSi(si - 1); }} /> : null}
         {exitBtn}
       </ScrollView>
     );
@@ -277,7 +315,7 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
           {w.answer ? <Txt weight="800" color={theme.primary} style={{ marginTop: 10 }}>{`الجواب: ${w.answer}`}</Txt> : null}
           {w.check ? <Txt style={{ marginTop: 4 }}>{`✔ التحقق: ${w.check}`}</Txt> : null}
         </Card>
-        <Btn title={lastW ? (t.guided ? 'الآن جرّب بنفسك' : (hasWrap(t) ? 'خاتمة الدرس' : 'الدرس التالي')) : 'المثال التالي'}
+        <Btn title={lastW ? (canTry ? 'الآن جرّب بنفسك' : (hasEnd(t) ? 'خلاصة الدرس' : 'الدرس التالي')) : 'المثال التالي'}
           onPress={() => { if (!lastW) setSi(si + 1); else afterWorked(); }} />
         {si > 0 ? <Btn title="المثال السابق" kind="outline" onPress={() => setSi(si - 1)} /> : null}
         {exitBtn}
@@ -292,6 +330,14 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
         {top}
         {head}
         {reader}
+        {(t.steps || []).length ? (
+          <Card style={{ borderColor: theme.primary, borderWidth: 2 }}>
+            <Txt weight="800" color={theme.primary}>📌 خلاصة الدرس</Txt>
+            {t.steps.map((x, i) => <Txt key={i} style={{ marginTop: 4 }}>{`✓ ${x.title}`}</Txt>)}
+            {t.idea && t.idea !== t.learn ? <Txt style={{ marginTop: 8 }}>{t.idea}</Txt> : null}
+            {t.tip ? <Txt weight="700" style={{ marginTop: 8 }}>{`💡 ${t.tip}`}</Txt> : null}
+          </Card>
+        ) : null}
         {rw ? (
           <Card>
             <Txt weight="800" color={theme.primary}>🌍 تطبيق من الحياة</Txt>
@@ -318,10 +364,21 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
 
   // guided: التمرين غير المحلول، خطوة بخطوة
   const steps = t.guided.steps; const g = gq[si]; const lastG = si === steps.length - 1;
+  // بعد محاولتين خاطئتين تظهر الإجابة ويتابع الطالب، ولا تُحسب له صحيحة.
+  const gaveUp = res === 'bad' && tries >= 2;
+  const solved = res === 'ok' || gaveUp;
   const check = () => {
     const ok = gradeQuestion(g, ans) === 1;
     setRes(ok ? 'ok' : 'bad');
-    if (ok) { success(); logActivity(gradeId, { questions: 1, correct: tries === 0 ? 1 : 0 }); } else { fail(); setTries(tries + 1); }
+    if (ok) { success(); logActivity(gradeId, { questions: 1, correct: tries === 0 ? 1 : 0 }); }
+    else { fail(); setTries(tries + 1); if (tries + 1 === 2) logActivity(gradeId, { questions: 1, correct: 0 }); }
+  };
+  // المراجعة تفتح خطوة الشرح الأقرب إلى هذا السؤال.
+  const review = () => {
+    const want = toks(`${steps[si].ask} ${steps[si].options[0]}`);
+    let best = 0; let score = 0;
+    t.steps.forEach((x, i) => { const n = overlap(want, toks(`${x.title} ${x.body}`)); if (n > score) { score = n; best = i; } });
+    setResume(si); setPhase('steps'); setSi(best); resetStep();
   };
   return (
     <ScrollView contentContainerStyle={{ padding: 20 }}>
@@ -333,18 +390,30 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
         <Txt size={19} weight="800" style={{ marginVertical: 6 }}>{t.guided.text}</Txt>
         <Txt size={13} color={theme.sub}>{`الخطوة ${si + 1} من ${steps.length}`}</Txt>
       </Card>
-      <Question key={g.id + tries} q={g} answer={ans} onChange={(v) => { if (res !== 'ok') { setAns(v); setRes(null); } }} />
-      {res === 'bad' ? (
+      {si > 0 ? (
+        <Card>
+          <Txt weight="800" color={theme.primary}>ما حللناه حتى الآن</Txt>
+          {steps.slice(0, si).map((x, i) => <Txt key={i} style={{ marginTop: 4 }}>{`${i + 1}) ${x.ask} ← ${x.options[0]}`}</Txt>)}
+        </Card>
+      ) : null}
+      <Question key={g.id + tries} q={g} answer={ans} onChange={(v) => { if (!solved) { setAns(v); setRes(null); } }} />
+      {gaveUp ? (
+        <Card style={{ borderColor: theme.accent, borderWidth: 2 }}>
+          <Txt weight="800" accessibilityLiveRegion="polite">{`الإجابة: ${steps[si].options[0]}`}</Txt>
+          {steps[si].hint ? <Txt color={theme.sub} style={{ marginTop: 4 }}>{steps[si].hint}</Txt> : null}
+        </Card>
+      ) : null}
+      {res === 'bad' && !gaveUp ? (
         <Card style={{ borderColor: theme.danger, borderWidth: 2 }}>
           <BiboCharacter state="encourage" silent size={48} layout="row" message={`قريب${tag}! ${steps[si].hint || 'راجع خطوة الشرح وحاول ثانية.'}`} />
         </Card>
       ) : null}
-      {res === 'bad' && (t.steps || []).length ? <Btn title="راجع شرح الدرس ثم عد إلى هذه الخطوة" kind="outline" onPress={() => { setResume(si); setPhase('steps'); setSi(0); resetStep(); }} /> : null}
+      {res === 'bad' && (t.steps || []).length ? <Btn title="راجع الشرح ثم عد إلى هذه الخطوة" kind="outline" onPress={review} /> : null}
       {res === 'ok' ? <Txt weight="800" color={theme.primary} accessibilityLiveRegion="polite" style={{ marginVertical: 8 }}>{`✓ أحسنت${tag}، خطوة صحيحة.`}</Txt> : null}
-      {res !== 'ok'
+      {!solved
         ? <Btn title="تحقق" disabled={!isAnswered(ans)} onPress={check} />
-        : <Btn title={lastG ? (hasWrap(t) ? 'خاتمة الدرس' : (ti === topics.length - 1 ? 'أنهيت الدروس' : 'الدرس التالي')) : 'الخطوة التالية'}
-          onPress={() => { if (!lastG) { setSi(si + 1); resetStep(); } else if (hasWrap(t)) go('wrap'); else nextTopic(); }} />}
+        : <Btn title={lastG ? (hasEnd(t) ? 'خلاصة الدرس' : (ti === topics.length - 1 ? 'أنهيت الدروس' : 'الدرس التالي')) : 'الخطوة التالية'}
+          onPress={() => { if (!lastG) { setSi(si + 1); resetStep(); } else finishTopic(); }} />}
       {exitBtn}
     </ScrollView>
   );

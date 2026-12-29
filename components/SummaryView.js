@@ -1,4 +1,5 @@
 // شاشة ملخص الباب: تُستعمل من المكتبة ومن مركز الأخطاء والنتائج ومسار الإنقاذ وغيرها.
+import { announce } from '../utils/announce';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
@@ -46,9 +47,10 @@ export default function SummaryView({ bookId, chapterId, onBack, onStart, backLa
   const [cur, setCur] = useState(-1); // الجملة المقروءة الآن
   const [lessonOn, setLessonOn] = useState(!!startInLesson); // دروس الباب بالخطوات (إن وُجدت)
   const scrollRef = useRef(null); const ys = useRef({});
+  const [breakTip, setBreakTip] = useState(false);
   // اقتراح استراحة بعد 15 دقيقة من القراءة المتواصلة في هذه الشاشة.
   useEffect(() => {
-    const t = setTimeout(() => Alert.alert('وقت استراحة', 'قرأت 15 دقيقة. خذ استراحة قصيرة، اشرب ماءً وتحرك قليلاً، ثم عد.'), 15 * 60 * 1000);
+    const t = setTimeout(() => { setBreakTip(true); announce('قرأت 15 دقيقة. يحسن أن تأخذ استراحة قصيرة.'); }, 15 * 60 * 1000);
     return () => clearTimeout(t);
   }, []);
 
@@ -72,7 +74,7 @@ export default function SummaryView({ bookId, chapterId, onBack, onStart, backLa
     (ch.nextLessons || []).length ? { label: 'بعد هذا الدرس', text: ch.nextLessons.map(titleOf).join('، ') } : null,
     (ch.tools || []).length ? { label: 'أدوات مساعدة', text: ch.tools.map(toolTitle).join('، ') } : null,
     ch.session ? { label: 'مدة الجلسة', text: `نحو ${ch.session.estimatedMinutes} دقيقة و${ch.session.recommendedQuestions} أسئلة، مع استراحة بعد ${ch.session.breakAfter} أسئلة` } : null,
-    ch.mastery ? { label: 'شرط الإتقان', text: `${ch.mastery.targetPercent}% صحيحاً في ${ch.mastery.minAttempts} محاولات على الأقل` } : null,
+    ch.mastery ? { label: 'شرط الإتقان', text: `${ch.mastery.targetPercent}٪ صحيحاً في ${ch.mastery.minAttempts} محاولات على الأقل` } : null,
   ].filter(Boolean);
   // ملزمة الدرس: ملخصه وأهم أسئلته بأجوبتها في ملف PDF للمراجعة والطباعة.
   const shareGuide = async () => {
@@ -126,6 +128,13 @@ export default function SummaryView({ bookId, chapterId, onBack, onStart, backLa
   };
 
   return (
+    <View style={{ flex: 1 }}>
+    {breakTip ? (
+      <View accessibilityLiveRegion="polite" style={{ paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: theme.accent, backgroundColor: theme.card }}>
+        <Txt>☕ قرأت 15 دقيقة. خذ استراحة قصيرة، اشرب ماءً وتحرك قليلاً.</Txt>
+        <Row><Chip label="حسناً" onPress={() => setBreakTip(false)} /></Row>
+      </View>
+    ) : null}
     <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 20 }}>
       <Back onPress={onBack} label={backLabel} />
       <Txt size={24} weight="800" accessibilityRole="header">{ch.title}</Txt>
@@ -184,5 +193,6 @@ export default function SummaryView({ bookId, chapterId, onBack, onStart, backLa
       {exam.questions.length ? <Btn title={`اختبر نفسك (الصفحات ${ch.pages[0]} إلى ${ch.pages[1]})`} kind="outline" onPress={() => onStart(exam)} /> : null}
       <Btn title={backLabel} kind="outline" onPress={onBack} />
     </ScrollView>
+    </View>
   );
 }
