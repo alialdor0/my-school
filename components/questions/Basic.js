@@ -1,3 +1,4 @@
+import { salted } from '../../utils/salt';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useApp } from '../../context/AppContext';
@@ -43,16 +44,16 @@ export const TF = ({ answer, onChange }) => (
 );
 
 export function Choice({ q, answer, onChange, eliminated }) {
-  const order = useMemo(() => shuffledIndices(q.options.length, q.id), [q.id]);
+  const order = useMemo(() => shuffledIndices(q.options.length, salted(q.id)), [q.id]);
   const out = eliminated || [];
   return <View>{order.map((i) => (out.includes(i)
-    ? <Opt key={i} disabled label={`${q.options[i]} (استبعده بيبو)`} />
+    ? <Opt key={i} disabled label={`✗ ${q.options[i]}`} />
     : <Opt read key={i} label={q.options[i]} selected={answer === i} onPress={() => onChange(i)} />))}</View>;
 }
 
 export function Order({ q, answer, onChange }) {
   const { theme } = useApp();
-  const shown = useMemo(() => shuffledIndices(q.items.length, q.id), [q.id]);
+  const shown = useMemo(() => shuffledIndices(q.items.length, salted(q.id)), [q.id]);
   const chosen = answer || [];
   return (
     <View>
@@ -108,7 +109,7 @@ export function Match({ q, answer, onChange }) {
   const { theme } = useApp();
   const [sel, setSel] = useState(null);
   // الخيار المتكرر نصاً يظهر مرة واحدة ويُستعمل بقدر تكراره (انظر utils/matchUi.js)
-  const groups = useMemo(() => matchGroups(q.pairs, shuffledIndices(q.pairs.length, q.id)), [q.id]);
+  const groups = useMemo(() => matchGroups(q.pairs, shuffledIndices(q.pairs.length, salted(q.id))), [q.id]);
   const a = answer || {};
   const assign = (g) => {
     if (sel === null) return;

@@ -68,7 +68,7 @@ export function Writing({ q, model, answer, onChange, free, label, need }) {
     const st = writingHintStep(q, a.text, model, a.hints || 0);
     if (!st) return;
     const hints = (a.hints || 0) + 1;
-    const pct2 = Math.round(penaltyOf({ hints }) * 100);
+    const pct2 = Math.round(penaltyOf({ ...a, hints }) * 100);
     onChange({ ...a, text: st.kind === 'word' ? st.text : (a.text || ''), hints });
     setSaid(`${st.line} خُصم حتى الآن ${pct2}٪ من درجة السؤال.`);
     announce(`بيبو: ${st.line} الخصم الحالي ${pct2} بالمئة`);
@@ -100,11 +100,8 @@ export function Writing({ q, model, answer, onChange, free, label, need }) {
           {!ready ? <Txt size={14} color={theme.sub} style={{ marginTop: 6 }}>{`اكتب ${need} ${need > 2 && need <= 10 ? 'كلمات' : 'كلمة'} على الأقل لتظهر الإجابة النموذجية. كتبت ${typedWords}.`}</Txt> : null}
           {canAssist ? (
             <View style={{ marginTop: 6 }}>
-              <BiboCharacter key={a.hints || 0} state={a.hints ? 'idea' : 'thinking'} silent={!a.hints} size={52} layout="row"
-                message={said || `فكّر واكتب ما تعرفه. وإن احتجت فاسألني، لكن كل تلميح يخصم ${Math.round(HINT_COST * 100)}٪ من درجة السؤال.`} />
-              <Btn title={`اسأل بيبو عن تلميح (خصم ${Math.round(HINT_COST * 100)}٪)`} kind="outline" disabled={hintsExhausted(a.text, model)} onPress={hint} />
-              <Btn title={`اطلب من بيبو كتابة الإجابة كاملة (خصم ${Math.round(FILL_PENALTY * 100)}٪)`} kind="outline" onPress={fill} />
-              <Txt size={13} color={theme.sub}>{`يبدأ بيبو بالإرشاد (أين تبحث، ثم أول حرف) قبل أن يعطيك الكلمة. لا يزيد الخصم عن ${Math.round(FILL_PENALTY * 100)}٪ مهما كثرت المساعدة.`}</Txt>
+              {said ? <BiboCharacter key={a.hints || 0} state="idea" size={48} layout="row" message={said} /> : null}
+              <Btn title="🐦 ساعدني يا بيبو" kind="outline" onPress={() => offerHelp(a, hintsExhausted(a.text, model), hint, fill)} />
             </View>
           ) : null}
         </View>
@@ -136,6 +133,18 @@ export function Writing({ q, model, answer, onChange, free, label, need }) {
 // كتابة إجابة تُصحَّح تلقائياً: الحقل رقمي إن كان الجواب رقماً وإلا حقل كتابة. يكتب الطالب ثم «أرسل إجابتي»،
 // فتُعدّ صحيحة إذا طابقت النموذج 80٪ فأكثر، ويظهر النموذج وشرحه وتعليق بيبو. قبل الإرسال يستطيع الطالب أن يسأل بيبو عن تلميح
 // (10٪ لكل تلميح) أو أن يطلب منه كتابة الإجابة (50٪). في الاختبار الموقّت (defer) تُحفظ الإجابة دون إظهار النتيجة، ولا مساعدة.
+// يشرح ما سيحدث وكم يُخصم قبل أي مساعدة.
+function offerHelp(a, exhausted, onHint, onFill) {
+  const cost = Math.round((penaltyOf({ ...a, hints: (a.hints || 0) + 1 }) - penaltyOf(a)) * 100);
+  const hint = `تلميح: أرشدك خطوة (أين تبحث، ثم أول حرف، ثم الكلمة). ${cost ? `يخصم ${cost}٪.` : 'مجاني.'}`;
+  const full = `الإجابة كاملة: أكتبها لك ويُخصم ${Math.round(FILL_PENALTY * 100)}٪.`;
+  Alert.alert('مساعدة بيبو', exhausted ? full : `${hint}\n${full}`, [
+    { text: 'إلغاء', style: 'cancel' },
+    ...(exhausted ? [] : [{ text: cost ? 'تلميح' : 'تلميح مجاني', onPress: onHint }]),
+    { text: 'اكتب الإجابة', style: 'destructive', onPress: onFill },
+  ]);
+}
+
 export function WritingAuto({ q, model, answer, onChange, label, defer }) {
   const { theme } = useApp();
   const a = answer || {};
@@ -155,7 +164,7 @@ export function WritingAuto({ q, model, answer, onChange, label, defer }) {
     const st = writingHintStep(q, a.text, model, a.hints || 0);
     if (!st) return;
     const hints = (a.hints || 0) + 1;
-    const pct2 = Math.round(penaltyOf({ hints }) * 100);
+    const pct2 = Math.round(penaltyOf({ ...a, hints }) * 100);
     onChange({ ...a, text: st.kind === 'word' ? st.text : (a.text || ''), hints });
     setSaid(`${st.line} خُصم حتى الآن ${pct2}٪ من درجة السؤال.`);
     announce(`بيبو: ${st.line} الخصم الحالي ${pct2} بالمئة`);
@@ -184,11 +193,8 @@ export function WritingAuto({ q, model, answer, onChange, label, defer }) {
           <Btn title="أرسل إجابتي" disabled={empty} onPress={send} />
           {!defer ? (
             <View style={{ marginTop: 6 }}>
-              <BiboCharacter key={a.hints || 0} state={a.hints ? 'idea' : 'thinking'} silent={!a.hints} size={52} layout="row"
-                message={said || `اكتب ما تعرفه ثم أرسل إجابتك. وإن احتجت فاسألني، لكن كل تلميح يخصم ${Math.round(HINT_COST * 100)}٪ من درجة السؤال.`} />
-              <Btn title={`اسأل بيبو عن تلميح (خصم ${Math.round(HINT_COST * 100)}٪)`} kind="outline" disabled={exhausted} onPress={hint} />
-              <Btn title={`اطلب من بيبو كتابة الإجابة (خصم ${Math.round(FILL_PENALTY * 100)}٪)`} kind="outline" onPress={fill} />
-              <Txt size={13} color={theme.sub}>{`درجتك بقدر تطابق إجابتك مع النموذج، ومن ${Math.round(AUTO_PASS * 100)}٪ فأكثر درجة كاملة. لا يزيد الخصم عن ${Math.round(FILL_PENALTY * 100)}٪.`}</Txt>
+              {said ? <BiboCharacter key={a.hints || 0} state="idea" size={48} layout="row" message={said} /> : null}
+              <Btn title="🐦 ساعدني يا بيبو" kind="outline" onPress={() => offerHelp(a, exhausted, hint, fill)} />
             </View>
           ) : null}
         </View>
