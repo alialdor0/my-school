@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { AccessibilityInfo, Alert, Text, View } from 'react-native';
+import { announce } from '../../utils/announce';
+import { Alert, Text, View } from 'react-native';
 import { useApp } from '../../context/AppContext';
 import { Btn, Card, Field, Txt } from '../UI';
 import AnswerBlock from '../AnswerBlock';
+import Explain from '../Explain';
+import WriteHelper from '../WriteHelper';
 import BiboCharacter from '../BiboCharacter';
 import { FILL_PENALTY, HINT_COST, hintsExhausted, penaltyOf, writingHintStep } from '../../utils/hints';
 import { PRACTICE_PASS, qTitle } from '../../utils/exam';
@@ -68,7 +71,7 @@ export function Writing({ q, model, answer, onChange, free, label, need }) {
     const pct2 = Math.round(penaltyOf({ hints }) * 100);
     onChange({ ...a, text: st.kind === 'word' ? st.text : (a.text || ''), hints });
     setSaid(`${st.line} خُصم حتى الآن ${pct2}٪ من درجة السؤال.`);
-    try { AccessibilityInfo.announceForAccessibility(`بيبو: ${st.line} الخصم الحالي ${pct2} بالمئة`); } catch (e) {}
+    announce(`بيبو: ${st.line} الخصم الحالي ${pct2} بالمئة`);
   };
   const fill = () => Alert.alert('بيبو يسألك', `هل تريدني أن أكتب لك الإجابة؟ ستُكتب الإجابة النموذجية في الحقل، ويُخصم ${Math.round(FILL_PENALTY * 100)}٪ من درجة هذا السؤال، ويُسجَّل ذلك في نتيجتك. هل تريد المتابعة؟`, [
     { text: 'إلغاء', style: 'cancel' },
@@ -84,6 +87,7 @@ export function Writing({ q, model, answer, onChange, free, label, need }) {
       ) : null}
       <Field label={shown && !free ? 'الإجابة النموذجية في الحقل' : label} value={a.text || ''} multiline latin={isLatin(model)} accessibilityHint={answerHint(model)}
         placeholder={shown && !free ? 'اكتب الإجابة النموذجية هنا' : 'اكتب إجابتك هنا'} onChangeText={(text) => onChange({ ...a, text })} />
+      {!shown && free ? <WriteHelper q={q} model={model} text={a.text || ''} defer onText={(text) => onChange({ ...a, text })} /> : null}
       {filled || a.hints ? (
         <View accessible accessibilityLiveRegion="polite">
           <Txt size={14} weight="700" color={theme.danger}>{filled ? `سُجّلت تعبئة الإجابة. خُصم ${pct}٪ من درجة هذا السؤال.` : `استعنت بـ ${a.hints} من التلميحات. الخصم من درجة هذا السؤال: ${pct}٪.`}</Txt>
@@ -154,7 +158,7 @@ export function WritingAuto({ q, model, answer, onChange, label, defer }) {
     const pct2 = Math.round(penaltyOf({ hints }) * 100);
     onChange({ ...a, text: st.kind === 'word' ? st.text : (a.text || ''), hints });
     setSaid(`${st.line} خُصم حتى الآن ${pct2}٪ من درجة السؤال.`);
-    try { AccessibilityInfo.announceForAccessibility(`بيبو: ${st.line} الخصم الحالي ${pct2} بالمئة`); } catch (e) {}
+    announce(`بيبو: ${st.line} الخصم الحالي ${pct2} بالمئة`);
   };
   const fill = () => Alert.alert('بيبو يسألك', `هل تريدني أن أكتب لك الإجابة؟ ستُكتب الإجابة النموذجية ويُخصم ${Math.round(FILL_PENALTY * 100)}٪ من درجة هذا السؤال، ويُسجَّل ذلك في نتيجتك.`, [
     { text: 'إلغاء', style: 'cancel' },
@@ -166,9 +170,13 @@ export function WritingAuto({ q, model, answer, onChange, label, defer }) {
     <View>
       <Field label={label} value={a.text || ''} multiline={!numeric} editable={!submitted} keyboardType={numeric ? answerKeyboard(model) : 'default'}
         latin={numeric ? false : isLatin(model)} placeholder={numeric ? 'اكتب الرقم' : 'اكتب إجابتك هنا'} accessibilityHint={answerHint(model)} onChangeText={(text) => onChange({ ...a, text })} />
-      {filled || a.hints ? (
+      {!submitted ? (
+        <WriteHelper q={q} model={model} text={a.text || ''} numeric={numeric} defer={defer} bankOpen={!!a.bank}
+          onText={(text) => onChange({ ...a, text })} onOpenBank={() => { onChange({ ...a, bank: true }); announce('فُتح بنك الكلمات'); }} />
+      ) : null}
+      {filled || a.hints || a.bank ? (
         <View accessible accessibilityLiveRegion="polite">
-          <Txt size={14} weight="700" color={theme.danger}>{filled ? `كتب بيبو الإجابة بطلبك. خُصم ${pct}٪ من درجة هذا السؤال.` : `استعنت بـ ${a.hints} من التلميحات. الخصم من درجة هذا السؤال: ${pct}٪.`}</Txt>
+          <Txt size={14} weight="700" color={theme.danger}>{filled ? `كتب بيبو الإجابة بطلبك. خُصم ${pct}٪ من درجة هذا السؤال.` : `استعنت ${[a.hints ? `بـ ${a.hints} من التلميحات` : '', a.bank ? 'ببنك الكلمات' : ''].filter(Boolean).join(' و')}. الخصم من درجة هذا السؤال: ${pct}٪.`}</Txt>
         </View>
       ) : null}
       {!submitted ? (
@@ -191,9 +199,12 @@ export function WritingAuto({ q, model, answer, onChange, label, defer }) {
           <Card style={{ borderColor: j.pass ? theme.primary : theme.danger, borderWidth: 2 }}>
             <View accessible accessibilityLiveRegion="polite">
               <Txt size={20} weight="800" color={j.pass ? theme.primary : theme.danger}>{j.pass ? '✓ صح' : j.similarity > 0 ? `◐ تطابقت إجابتك ${Math.round(j.similarity * 100)}٪ وأخذت درجتها` : '✗ خطأ'}</Txt>
-              {filled || a.hints ? <Txt color={theme.sub}>{`خُصم ${pct}٪ لمساعدة بيبو.`}</Txt> : null}
+              {filled || a.hints || a.bank ? <Txt color={theme.sub}>{`خُصم ${pct}٪ لمساعدة بيبو.`}</Txt> : null}
             </View>
           </Card>
+          {!numeric && !filled ? <Card><Txt weight="700">كلماتك مقارنة بالنموذج</Txt><Marks own items={checkOwn(a.orig !== undefined ? a.orig : a.text, target)} /></Card> : null}
+          <Card><AnswerBlock q={q} answer={a} title="الإجابة النموذجية" text={model} /></Card>
+          <Explain q={q} answer={a} startOpen />
         </View>
       )}
     </View>
