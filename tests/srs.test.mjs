@@ -30,13 +30,13 @@ test('الجدولة: سهل يرفع المربع، لم أعرفها تعيد�
   assert.equal(dueCards([e1, n], '2026-11-18').length, 1);
 });
 
-test('مركز الأخطاء: الإتقان بإجابتين صحيحتين متتاليتين ومرة واحدة للجوهرة', () => {
+test('مركز الأخطاء: الإتقان بعد السلّم المتباعد ومرة واحدة للجوهرة', () => {
   const q = { id: 'q1' };
-  let r = applyDetails({}, [{ q, fraction: 0 }], 'n1');
+  let r = applyDetails({}, [{ q, fraction: 0 }], '2026-01-01T00:00:00.000Z');
   assert.equal(errorStats(r.errors).open, 1);
-  r = applyDetails(r.errors, [{ q, fraction: 1 }], 'n2');
+  ['2026-01-01', '2026-01-02', '2026-01-05', '2026-01-12', '2026-01-26'].forEach((d) => { r = applyDetails(r.errors, [{ q, fraction: 1 }], `${d}T00:00:00.000Z`); });
   assert.equal(errorStats(r.errors).mastered, 0);
-  r = applyDetails(r.errors, [{ q, fraction: 1 }], 'n3');
+  r = applyDetails(r.errors, [{ q, fraction: 1 }], '2026-02-25T00:00:00.000Z');
   assert.equal(errorStats(r.errors).mastered, 1);
   assert.equal(r.gems, 1);
   const again = setMastered(r.errors, 'q1', true);

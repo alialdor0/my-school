@@ -62,21 +62,23 @@ test('الفرق بين التدريب والاختبار الموقّت', () =>
 const t0 = '2026-11-25T10:00:00.000Z';
 const day = (n) => new Date(new Date(t0).getTime() + n * 86400000).toISOString();
 
-test('تكرار متباعد: الخطأ مستحق فوراً، والصحيح الأول يؤجله يومين، والثاني يُتقن', () => {
+test('تكرار متباعد: الخطأ مستحق فوراً، ثم سلّم متباعد حتى الإتقان', () => {
   const q = { id: 'a' };
   let { errors } = applyDetails({}, [{ q, fraction: 0 }], t0);
   assert.equal(errors.a.due, t0);
-  assert.deepEqual(dueIds(errors, t0), ['a']);
-  ({ errors } = applyDetails(errors, [{ q, fraction: 1 }], t0));
-  assert.equal(errors.a.r, 1); assert.equal(errors.a.m, false);
-  assert.equal(errors.a.due, day(INTERVAL_DAYS[0]));
-  assert.deepEqual(dueIds(errors, t0), []);
-  assert.equal(dueLabel(errors.a, t0), 'بعد يومين');
-  assert.deepEqual(dueIds(errors, day(2)), ['a']);
-  ({ errors } = applyDetails(errors, [{ q, fraction: 1 }], day(2)));
+  let at = 0;
+  INTERVAL_DAYS.forEach((d, i) => {
+    ({ errors } = applyDetails(errors, [{ q, fraction: 1 }], day(at)));
+    assert.equal(errors.a.r, i + 1); assert.equal(errors.a.m, false);
+    assert.equal(errors.a.due, day(at + d));
+    // الإجابة قبل الموعد لا تقدّم السؤال
+    assert.equal(applyDetails(errors, [{ q, fraction: 1 }], day(at)).errors.a.r, i + 1);
+    at += d;
+  });
+  assert.equal(dueLabel(errors.a, day(at - 2)), 'بعد يومين');
+  ({ errors } = applyDetails(errors, [{ q, fraction: 1 }], day(at)));
   assert.equal(errors.a.m, true);
-  assert.deepEqual(dueIds(errors, day(9)), []);
-  assert.equal(dueLabel(errors.a, day(9)), '');
+  assert.deepEqual(dueIds(errors, day(at + 90)), []);
 });
 
 test('جلسة قصيرة: الأقدم موعداً أولاً وبحد أقصى', () => {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { pickPretest, lessonOf } from '../utils/lessons.js';
-import { subjectEmoji } from '../utils/subjectStyle.js';
+import { subjectEmoji } from '../data/subjectStyle.js';
 import { getBooks } from '../data/books/index.js';
 
 const q = (id, type) => ({ id, type });
