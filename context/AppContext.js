@@ -1,3 +1,5 @@
+import { HEART_PRICE, addTool, spend, toolsOf } from '../utils/tools';
+import { MAX_HEARTS, changeHearts, heartsNow } from '../utils/hearts';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { loadJSON, storageAdapter } from '../utils/storage';
@@ -98,6 +100,14 @@ export function AppProvider({ children }) {
     : { ...p, gems: p.gems - item.price, inv: { ...p.inv, owned: [...p.inv.owned, item.id], log: [...(p.inv.log || []), { id: item.id, at: new Date().toISOString(), how: 'buy' }] } })), [act]);
   const claim = useCallback((item) => act((p) => (p.inv.owned.includes(item.id) ? p
     : { ...p, inv: { ...p.inv, owned: [...p.inv.owned, item.id], log: [...(p.inv.log || []), { id: item.id, at: new Date().toISOString(), how: 'badge' }] } })), [act]);
+  const spendTool = useCallback((id) => act((p) => ({ ...p, inv: { ...p.inv, tools: spend(toolsOf(p.inv), id) } })), [act]);
+  const buyTool = useCallback((tool) => act((p) => ((p.gems || 0) < tool.price ? p
+    : { ...p, gems: p.gems - tool.price, inv: { ...p.inv, tools: addTool(toolsOf(p.inv), tool) } })), [act]);
+  const buyHeart = useCallback((gradeId) => act((p) => {
+    const gp = p.progress[gradeId] || {};
+    if ((p.gems || 0) < HEART_PRICE || heartsNow(gp.hearts).n >= MAX_HEARTS) return p;
+    return { ...p, gems: p.gems - HEART_PRICE, progress: { ...p.progress, [gradeId]: { ...gp, hearts: changeHearts(gp.hearts, 1) } } };
+  }), [act]);
   const equip = useCallback((cat, id) => act((p) => ({ ...p, inv: { ...p.inv, equipped: { ...p.inv.equipped, [cat]: id } } })), [act]);
   const exportStudent = useCallback(() => { const s = live.current; return s.profiles[s.activeId] || null; }, []);
 
@@ -108,11 +118,11 @@ export function AppProvider({ children }) {
     return {
       hydrated: hydrated && settingsReady, activeId: state.activeId, user: state.profiles[state.activeId] ? p.user : null, gradeId: p.gradeId, gems: p.gems, inv: p.inv, progress: p.progress,
       settings, students, storageStatus, storageChars, retrySave: () => queue.current.flushNow(),
-      login, logout, deleteStudent, importStudent, updateUser, setGrade, addGems, updateProgress, patchGrade, logActivity, recordEvents, grantBadges, buy, claim, equip, updateSettings, exportStudent,
+      login, logout, deleteStudent, importStudent, updateUser, setGrade, addGems, updateProgress, patchGrade, logActivity, recordEvents, grantBadges, buy, claim, equip, spendTool, buyTool, buyHeart, updateSettings, exportStudent,
       theme: pickTheme(settings),
       scale: (n) => Math.round(n * k),
     };
-  }, [state, settings, hydrated, settingsReady, storageStatus, storageChars, login, logout, deleteStudent, importStudent, updateUser, setGrade, addGems, updateProgress, patchGrade, logActivity, recordEvents, grantBadges, buy, claim, equip, updateSettings, exportStudent]);
+  }, [state, settings, hydrated, settingsReady, storageStatus, storageChars, login, logout, deleteStudent, importStudent, updateUser, setGrade, addGems, updateProgress, patchGrade, logActivity, recordEvents, grantBadges, buy, claim, equip, spendTool, buyTool, buyHeart, updateSettings, exportStudent]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
