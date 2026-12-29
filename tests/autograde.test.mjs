@@ -59,7 +59,7 @@ test('الاكتمال والدرجة: يكتمل السؤال بعد «أرسل
   const bad = { text: 'x', submitted: true, shown: true, orig: 'x', rate: 0 };
   assert.equal(isComplete(q, ok), true); assert.equal(isComplete(q, bad), true);
   assert.equal(gradeQuestion(q, ok), 1); assert.equal(gradeQuestion(q, bad), 0);
-  assert.ok(Math.abs(gradeQuestion(q, { ...ok, hints: 2 }) - 0.8) < 1e-9);                  // الخصم يبقى
+  assert.ok(Math.abs(gradeQuestion(q, { ...ok, hints: 2 }) - 0.9) < 1e-9);                  // الخصم يبقى
   assert.equal(gradeQuestion(q, { ...ok, filled: true }), 0.5);
   const free = { id: 'e1', type: 'self', kind: 'essay', free: true, text: 'اكتب', model: MODEL, min: 3 };
   assert.equal(isComplete(free, { text: 'كلمة واحدة' }), false);                            // الحرة بتقييمها الذاتي كما كانت

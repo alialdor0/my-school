@@ -43,7 +43,7 @@ test('التصحيح: صحيح وخاطئ وجزئي', () => {
   assert.equal(answerText(q, ok), 'يحب علي الدراسة كثيراً');
 });
 
-test('مساعدة بيبو: تكشف قطعاً مقفلة وتخصم 10٪ لكل مساعدة', () => {
+test('مساعدة بيبو: تكشف قطعاً مقفلة والأولى مجانية ثم 10٪', () => {
   const q = toAssemble({ id: 'c', type: 'self', text: 'كوّن', model: 'يحب علي الدراسة كثيراً', pageRef: 5 });
   assert.deepEqual(helpSteps(q).map((s) => s.kind), ['where', 'reveal', 'reveal']);
   assert.equal(revealedFor(q, 1), 0); assert.equal(revealedFor(q, 2), 1); assert.equal(revealedFor(q, 9), 2);
@@ -53,7 +53,7 @@ test('مساعدة بيبو: تكشف قطعاً مقفلة وتخصم 10٪ لك
   const ok = idsFor(q, q.parts);
   const exam = { questions: [q] };
   assert.equal(gradeExam(exam, { [q.id]: ok }).percent, 100);
-  assert.equal(gradeExam(exam, { [q.id]: ok, __helps: { [q.id]: 2 } }).percent, 80);
+  assert.equal(gradeExam(exam, { [q.id]: ok, __helps: { [q.id]: 2 } }).percent, 90);
 });
 
 test('التحويل التلقائي يترك الإجابات الطويلة والأنواع الأخرى', () => {

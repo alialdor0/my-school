@@ -38,7 +38,7 @@ test('أسطر بيبو', () => {
 });
 
 test('خصم المساعدة بالنسبة المئوية', () => {
-  assert.equal(helpPenaltyPct(0), 0); assert.equal(helpPenaltyPct(3), 30); assert.equal(helpPenaltyPct(9), 50);
+  assert.equal(helpPenaltyPct(0), 0); assert.equal(helpPenaltyPct(1), 0); assert.equal(helpPenaltyPct(3), 20); assert.equal(helpPenaltyPct(9), 50);
 });
 
 test('درجة الاختبار تتأثر بمساعدات بيبو المخزّنة مع الإجابات', () => {
@@ -46,7 +46,7 @@ test('درجة الاختبار تتأثر بمساعدات بيبو المخز�
   const answers = { q1: 2, q2: 'الماء' };
   assert.equal(gradeExam(exam, answers).percent, 100);
   const helped = gradeExam(exam, { ...answers, __helps: { q1: 2 } });
-  assert.equal(helped.percent, 90);                          // السؤال الأول 0.8 والثاني 1 من سؤالين
+  assert.equal(helped.percent, 95);                          // المساعدة الأولى مجانية: 0.9 و1
   assert.equal(gradeExam(exam, { ...answers, __helps: { q1: 9, q2: 9 } }).percent, 50);
   assert.equal(gradeExam(exam, { q1: 0, q2: 'x', __helps: { q1: 2 } }).percent, 0);
 });

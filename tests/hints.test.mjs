@@ -20,11 +20,11 @@ test('كلمة خاطئة أو ناقصة في كتابة الطالب تُست�
 
 test('الخصم: عشرة بالمئة لكل تلميح، ونصف الدرجة للتعبئة، ولا يتجاوز النصف', () => {
   assert.equal(penaltyOf({}), 0);
-  assert.ok(Math.abs(penaltyOf({ hints: 3 }) - 0.3) < 1e-9);
+  assert.ok(Math.abs(penaltyOf({ hints: 3 }) - 0.2) < 1e-9);
   assert.equal(penaltyOf({ hints: 9 }), MAX_PENALTY);
   assert.equal(penaltyOf({ filled: true }), FILL_PENALTY);
   assert.equal(penaltyOf(null), 0);
-  assert.ok(Math.abs(applyPenalty(1, { hints: 2 }) - 0.8) < 1e-9);
+  assert.ok(Math.abs(applyPenalty(1, { hints: 2 }) - 0.9) < 1e-9);
 });
 
 const q = { id: 's1', type: 'self', text: 'عرّف الماء', model: MODEL };
@@ -32,7 +32,7 @@ const q = { id: 's1', type: 'self', text: 'عرّف الماء', model: MODEL };
 test('درجة السؤال الكتابي تُخصم بحسب التلميحات', () => {
   const base = { shown: true, orig: 'x y z', text: MODEL, rate: 1 };
   assert.equal(gradeQuestion(q, base), 1);
-  assert.ok(Math.abs(gradeQuestion(q, { ...base, hints: 2 }) - 0.8) < 1e-9);
+  assert.ok(Math.abs(gradeQuestion(q, { ...base, hints: 2 }) - 0.9) < 1e-9);
   assert.equal(gradeQuestion(q, { ...base, rate: 0.5, hints: 2 }) > 0.39, true);
 });
 

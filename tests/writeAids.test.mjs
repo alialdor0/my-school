@@ -19,5 +19,5 @@ test('مقياس الطول وبنك الكلمات وخصمه', () => {
   const bank = wordBank({ id: 'q' }, 'عظم مثلث الشكل، خلف القفص.');
   assert.deepEqual([...bank].sort(), ['الشكل', 'القفص', 'خلف', 'عظم', 'مثلث'].sort());
   assert.equal(wordBank({ id: 'q' }, '25'), null);
-  assert.equal(penaltyOf({ bank: true }), 0.2);
+  assert.equal(penaltyOf({ bank: true }), 0.1);
 });
