@@ -30,6 +30,14 @@ export const lessonForWeakness = (gradeId, details) => countBy(gradeId, (details
 
 // الأمثلة المحلولة وخاتمة الدرس (تطبيق حياتي وتقويم ختامي) حقول اختيارية: الدروس القديمة بلا هذه الحقول تعمل كما كانت.
 export const workedOf = (t) => (t && Array.isArray(t.workedExamples) ? t.workedExamples : []);
+// كل درس بترتيب واحد: خطوات الشرح ثم «جرّب بنفسك». الدرس الذي لا يحمل تمريناً موجهاً تُجمع أسئلة
+// «الفحص السريع» من خطواته لتكون تمرينه في آخر الشرح. لا تتغير البيانات، بل ما يُعرض فقط.
+export function withTryIt(t) {
+  if (!t || (t.guided && (t.guided.steps || []).length)) return t;
+  const checks = (t.steps || []).map((s) => s.check).filter(Boolean);
+  if (!checks.length) return t;
+  return { ...t, steps: t.steps.map(({ check, ...s }) => s), guided: { text: `طبّق ما تعلّمته: ${t.title}`, steps: checks } };
+}
 export const hasWrap = (t) => !!(t && (t.realWorld || t.exitTicket));
 
 // جمل القراءة الصوتية لشاشة الدرس الحالية. phase: intro | steps | worked | guided | wrap. ti: رقم الدرس (-1 ترحيب، وعدد الدروس = النهاية).
@@ -64,19 +72,18 @@ export function lessonSpeech({ lesson, chapterTitle, ti, phase, si }) {
 }
 
 // أين نعود عند الضغط على «رجوع» داخل الدرس: مستوى واحد للخلف. null = الخروج إلى الملخص.
-// ترتيب المراحل: intro ← steps ← worked ← guided ← wrap.
+// ترتيب المراحل: intro ← steps ← guided ← worked ← wrap.
 export function lessonBack({ ti, phase, si, topics }) {
   const n = topics.length;
   if (ti === -1) return null;
   if (ti >= n) return { ti: n - 1, phase: 'intro', si: 0 };
   const t = topics[ti]; const nSteps = (t.steps || []).length; const nW = workedOf(t).length;
-  const beforeGuided = () => (nW ? { ti, phase: 'worked', si: nW - 1 } : nSteps ? { ti, phase: 'steps', si: nSteps - 1 } : { ti, phase: 'intro', si: 0 });
-  if (phase === 'wrap') return t.guided && (t.guided.steps || []).length ? { ti, phase: 'guided', si: t.guided.steps.length - 1 } : beforeGuided();
+  const nG = t.guided ? (t.guided.steps || []).length : 0;
+  const beforeGuided = () => (nSteps ? { ti, phase: 'steps', si: nSteps - 1 } : { ti, phase: 'intro', si: 0 });
+  const beforeWorked = () => (nG ? { ti, phase: 'guided', si: nG - 1 } : beforeGuided());
+  if (phase === 'wrap') return nW ? { ti, phase: 'worked', si: nW - 1 } : beforeWorked();
   if (phase === 'guided') return si > 0 ? { ti, phase: 'guided', si: si - 1 } : beforeGuided();
-  if (phase === 'worked') {
-    if (si > 0) return { ti, phase: 'worked', si: si - 1 };
-    return nSteps ? { ti, phase: 'steps', si: nSteps - 1 } : { ti, phase: 'intro', si: 0 };
-  }
+  if (phase === 'worked') return si > 0 ? { ti, phase: 'worked', si: si - 1 } : beforeWorked();
   if (phase === 'steps') return si > 0 ? { ti, phase: 'steps', si: si - 1 } : { ti, phase: 'intro', si: 0 };
   return ti > 0 ? { ti: ti - 1, phase: 'intro', si: 0 } : { ti: -1, phase: 'intro', si: 0 };
 }
@@ -129,8 +136,8 @@ export function lessonProgress({ ti, phase, si, topics }) {
   let done = list.slice(0, ti).reduce((n, t) => n + size(t), 0);
   const t = list[ti]; const ns = (t.steps || []).length; const nw = workedOf(t).length;
   if (phase === 'steps') done += 1 + si;
-  else if (phase === 'worked') done += 1 + ns + si;
-  else if (phase === 'guided') done += 1 + ns + nw + si;
+  else if (phase === 'guided') done += 1 + ns + si;
+  else if (phase === 'worked') done += 1 + ns + gN(t) + si;
   else if (phase === 'wrap') done += 1 + ns + nw + gN(t);
   return Math.min(100, Math.round((done / total) * 100));
 }
