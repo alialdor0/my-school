@@ -14,7 +14,7 @@ test('حجم درس الفصل 1 يشمل الأمثلة المحلولة وخا
   assert.ok(!old.worked && !old.wrap, 'الدرس القديم بلا هذين الحقلين');
 });
 
-test('مسار الرجوع يمرّ بكل المراحل عكسياً: wrap ثم guided ثم worked ثم steps ثم intro', () => {
+test('مسار الرجوع يمرّ بكل المراحل عكسياً: wrap ثم worked ثم guided ثم steps ثم intro', () => {
   const lesson = lessonOf('c1-3'); const topics = lesson.topics;
   let pos = { ti: 0, phase: 'wrap', si: 0 }; const seen = [];
   for (let k = 0; k < 40; k++) {
@@ -23,13 +23,13 @@ test('مسار الرجوع يمرّ بكل المراحل عكسياً: wrap ث
     if (!prev || prev.phase === 'intro') { seen.push(`${prev ? prev.phase : 'exit'}:${prev ? prev.si : 0}`); break; }
     pos = prev;
   }
-  assert.equal(seen.length, 1 + 5 + 3 + 5 + 1, 'wrap + 5 guided + 3 worked + 5 steps + intro');
-  assert.equal(seen[0], 'wrap:0'); assert.equal(seen[1], 'guided:4'); assert.equal(seen[6], 'worked:2'); assert.equal(seen[9], 'steps:4'); assert.equal(seen[seen.length - 1], 'intro:0');
+  assert.equal(seen.length, 1 + 5 + 3 + 5 + 1, 'wrap + 3 worked + 5 guided + 5 steps + intro');
+  assert.equal(seen[0], 'wrap:0'); assert.equal(seen[1], 'worked:2'); assert.equal(seen[4], 'guided:4'); assert.equal(seen[9], 'steps:4'); assert.equal(seen[seen.length - 1], 'intro:0');
 });
 
 test('التقدم يزيد مع كل مرحلة ويبلغ 100 عند النهاية، ولدرس قديم يبقى كما كان', () => {
   const topics = lessonOf('c1-2').topics; const t = topics[0];
-  const seq = [{ phase: 'intro', si: 0 }, ...t.steps.map((_, i) => ({ phase: 'steps', si: i })), ...workedOf(t).map((_, i) => ({ phase: 'worked', si: i })), ...t.guided.steps.map((_, i) => ({ phase: 'guided', si: i })), { phase: 'wrap', si: 0 }];
+  const seq = [{ phase: 'intro', si: 0 }, ...t.steps.map((_, i) => ({ phase: 'steps', si: i })), ...t.guided.steps.map((_, i) => ({ phase: 'guided', si: i })), ...workedOf(t).map((_, i) => ({ phase: 'worked', si: i })), { phase: 'wrap', si: 0 }];
   const ps = seq.map((p) => lessonProgress({ ti: 0, ...p, topics }));
   ps.forEach((v, i) => { if (i) assert.ok(v > ps[i - 1], `التقدم عند ${seq[i].phase}:${seq[i].si}`); });
   assert.ok(ps[ps.length - 1] < 100 && lessonProgress({ ti: 1, phase: 'intro', si: 0, topics }) === 100);
