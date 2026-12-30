@@ -10,7 +10,7 @@ import { Alert, BackHandler, ScrollView, View } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { gradeQuestion, isAnswered } from '../utils/exam';
 import { success, fail } from '../utils/feedback';
-import { hasEnd, lessonBack, lessonProgress, lessonSpeech, lessonStats, realWarmUp, stepChunks, workedOf } from '../utils/lessons';
+import { hasEnd, lessonBack, lessonProgress, lessonSpeech, lessonStats, realWarmUp, stepChunks, withTryIt, workedOf } from '../utils/lessons';
 import { overlap, toks } from '../utils/explain';
 import { splitSentences } from '../utils/tts';
 import { callName, callTag } from '../utils/addressee';
@@ -26,8 +26,9 @@ const stepQuestion = (key, st) => ({ id: key, type: 'mcq', text: st.ask, options
 export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack, onComplete, lessonKey, preQuestions = [] }) {
   const { theme, gradeId, logActivity, user, settings } = useApp();
   const tag = callTag(callName(user, settings));
-  const topics = lesson.topics || [];
-  const stats = useMemo(() => lessonStats(lesson), [lesson]);
+  const topics = useMemo(() => (lesson.topics || []).map(withTryIt), [lesson]); // خطوات ثم «جرّب بنفسك»
+  const view = useMemo(() => ({ ...lesson, topics }), [lesson, topics]);
+  const stats = useMemo(() => lessonStats(view), [view]);
   const [ti, setTi] = useState(-1);          // -1 = شاشة الترحيب، وعدد الدروس = شاشة النهاية
   const [phase, setPhase] = useState('intro'); // intro | steps | worked | guided | wrap
   const [si, setSi] = useState(0);
@@ -78,7 +79,7 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
       const full = resume !== null || shownCount >= all.length;
       parts = [st.title, ...all.slice(0, full ? all.length : shownCount).map((x) => x.text), full && st.check ? `فحص سريع: ${st.check.ask}` : '', full && st.mistake && (!st.check || cRes) ? `خطأ شائع: ${st.mistake}` : ''];
     }
-    const list = parts ? parts.filter(Boolean).flatMap((x) => splitSentences(x)) : lessonSpeech({ lesson, chapterTitle, ti, phase, si });
+    const list = parts ? parts.filter(Boolean).flatMap((x) => splitSentences(x)) : lessonSpeech({ lesson: view, chapterTitle, ti, phase, si });
     return list.map((text) => ({ text }));
   }, [ti, phase, si, ip, shownCount, cRes]);
 
@@ -195,15 +196,15 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
   // أول مرحلة بعد المقدمة: الشرح، فالأمثلة المحلولة، فالتمرين الموجّه
   const go = (to, at = 0) => { setPhase(to); setSi(at); setResume(null); resetStep(); };
   const finishTopic = () => { if (hasEnd(t)) go('wrap'); else nextTopic(); };
-  const afterSteps = () => { if (workedOf(t).length) go('worked'); else if (canTry) go('guided'); else finishTopic(); };
-  const afterWorked = () => { if (canTry) go('guided'); else finishTopic(); };
-  const afterStepsLabel = workedOf(t).length ? 'الأمثلة المحلولة' : (canTry ? 'الآن جرّب بنفسك' : (hasEnd(t) ? 'خلاصة الدرس' : 'الدرس التالي'));
+  const afterGuided = () => { if (workedOf(t).length) go('worked'); else finishTopic(); };
+  const afterSteps = () => { if (canTry) go('guided'); else afterGuided(); };
+  const afterStepsLabel = canTry ? 'الآن جرّب بنفسك' : (workedOf(t).length ? 'الأمثلة المحلولة' : (hasEnd(t) ? 'خلاصة الدرس' : 'الدرس التالي'));
 
   if (phase === 'intro') {
     const wu = realWarmUp(t); const page = pages[ip] || 'goal';
     const hasSteps = (t.steps || []).length > 0;
     const lastPage = ip >= pages.length - 1;
-    const first = hasSteps ? 'steps' : (workedOf(t).length ? 'worked' : (canTry ? 'guided' : null));
+    const first = hasSteps ? 'steps' : (canTry ? 'guided' : (workedOf(t).length ? 'worked' : null));
     return (
       <ScrollView contentContainerStyle={{ padding: 20 }}>
         {top}
@@ -242,7 +243,7 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
             {t.tip ? <Txt weight="700" style={{ marginTop: 10 }}>{`💡 ${t.tip}`}</Txt> : null}
           </Card>
         ) : null}
-        <Btn title={!lastPage ? 'التالي' : (hasSteps ? 'ابدأ الشرح خطوة بخطوة' : (first === 'worked' ? 'الأمثلة المحلولة' : (canTry ? 'ابدأ التمرين' : 'الدرس التالي')))}
+        <Btn title={!lastPage ? 'التالي' : (hasSteps ? 'ابدأ الشرح خطوة بخطوة' : (first === 'worked' ? 'الأمثلة المحلولة' : (first === 'guided' ? 'ابدأ التمرين' : 'الدرس التالي')))}
           onPress={() => { if (!lastPage) setIp(ip + 1); else if (first) go(first); else finishTopic(); }} />
         {exitBtn}
       </ScrollView>
@@ -312,8 +313,8 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
           {w.answer ? <Txt weight="800" color={theme.primary} style={{ marginTop: 10 }}>{`الجواب: ${w.answer}`}</Txt> : null}
           {w.check ? <Txt style={{ marginTop: 4 }}>{`✔ التحقق: ${w.check}`}</Txt> : null}
         </Card>
-        <Btn title={lastW ? (canTry ? 'الآن جرّب بنفسك' : (hasEnd(t) ? 'خلاصة الدرس' : 'الدرس التالي')) : 'المثال التالي'}
-          onPress={() => { if (!lastW) setSi(si + 1); else afterWorked(); }} />
+        <Btn title={lastW ? (hasEnd(t) ? 'خلاصة الدرس' : 'الدرس التالي') : 'المثال التالي'}
+          onPress={() => { if (!lastW) setSi(si + 1); else finishTopic(); }} />
         {si > 0 ? <Btn title="المثال السابق" kind="outline" onPress={() => setSi(si - 1)} /> : null}
         {exitBtn}
       </ScrollView>
@@ -409,8 +410,8 @@ export default function LessonSteps({ lesson, chapterTitle, onStartExam, onBack,
       {res === 'ok' ? <Txt weight="800" color={theme.primary} accessibilityLiveRegion="polite" style={{ marginVertical: 8 }}>{`✓ أحسنت${tag}، خطوة صحيحة.`}</Txt> : null}
       {!solved
         ? <Btn title="تحقق" disabled={!isAnswered(ans)} onPress={check} />
-        : <Btn title={lastG ? (hasEnd(t) ? 'خلاصة الدرس' : (ti === topics.length - 1 ? 'أنهيت الدروس' : 'الدرس التالي')) : 'الخطوة التالية'}
-          onPress={() => { if (!lastG) { setSi(si + 1); resetStep(); } else finishTopic(); }} />}
+        : <Btn title={lastG ? (workedOf(t).length ? 'أمثلة محلولة' : (hasEnd(t) ? 'خلاصة الدرس' : (ti === topics.length - 1 ? 'أنهيت الدروس' : 'الدرس التالي'))) : 'الخطوة التالية'}
+          onPress={() => { if (!lastG) { setSi(si + 1); resetStep(); } else afterGuided(); }} />}
       {exitBtn}
     </ScrollView>
   );
