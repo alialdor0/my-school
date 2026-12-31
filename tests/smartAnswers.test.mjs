@@ -81,7 +81,7 @@ test('التصحيح التلقائي يتسامح مع خطأ إملائي وا
 });
 
 test('الأعداد في التصحيح التلقائي: وحدة اختيارية وآلاف بمسافة', () => {
-  assert.deepEqual(judgeAnswer('7,000,000,000', '7 000 000 000'), { kind: 'number', pass: true, similarity: 1, missing: [], threshold: 1 });
+  assert.deepEqual(judgeAnswer('7,000,000,000', '7 000 000 000'), { kind: 'number', pass: true, similarity: 1, matched: [], missing: [], threshold: 1 });
   assert.equal(judgeAnswer('5', '5 سم').pass, true);
   assert.equal(judgeAnswer('5 كم', '5 سم').pass, false);
   assert.equal(judgeAnswer('2/4', '1/2').pass, false);

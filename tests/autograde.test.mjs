@@ -29,7 +29,7 @@ test('التصحيح التلقائي عند 80٪: صح إن كتب النموذ
   assert.equal(judgeAnswer('  الماء  مادة سائلة، لا لون لها ولا طعم.  ', MODEL).pass, true);
   const half = judgeAnswer('الماء سائل لا لون له', MODEL);
   assert.equal(half.pass, false); assert.ok(half.similarity < 0.8);
-  assert.deepEqual(half.missing.slice(0, 2), ['مادة', 'سائلة']);
+  assert.deepEqual(half.missing.slice(0, 2), ['مادة', 'طعم']);   // «سائل» تقابل «سائلة»
   assert.equal(judgeAnswer('', MODEL).pass, false);
   assert.equal(judgeAnswer('الثورة الفرنسية قامت عام 1789', MODEL).pass, false);
   // كلمة زائدة واحدة على نموذج طويل لا تُسقط الإجابة
