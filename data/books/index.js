@@ -4,12 +4,9 @@ import { AR2 } from './m2/m2-arabic-2';
 import { ISL } from './m2/m2-islamic';
 import { BIO } from './m2/m2-biology';
 import { SOC } from './m2/m2-social';
-import { PHY } from './m2/m2-physics';
 import { MTH } from './m2/m2-math';
-import { ENG } from './m2/m2-english';
 import { ETH } from './m2/m2-ethics';
 import { COMP } from './m2/m2-computer';
-import { CHEM } from './m2/m2-chemistry';
 import { P5_SOC } from './p5/p5-social';
 import { P5_ISL } from './p5/p5-islamic';
 import { P5_MATH } from './p5/p5-math';
@@ -78,6 +75,27 @@ import M1_ET_NOTES from './m1/m1-ethics-notes';
 import M1_IS_LESSONS from './m1/m1-islamic-lessons';
 import M1_IS_EXAMS from './m1/m1-islamic-exams';
 import M1_IS_NOTES from './m1/m1-islamic-notes';
+import H4_BI_LESSONS from './h4/h4-biology-lessons';
+import H4_BI_EXAMS from './h4/h4-biology-exams';
+import H4_BI_NOTES from './h4/h4-biology-notes';
+import H4_PH_LESSONS from './h4/h4-physics-lessons';
+import H4_PH_EXAMS from './h4/h4-physics-exams';
+import H4_PH_NOTES from './h4/h4-physics-notes';
+import H4_CH_LESSONS from './h4/h4-chemistry-lessons';
+import H4_CH_EXAMS from './h4/h4-chemistry-exams';
+import H4_CH_NOTES from './h4/h4-chemistry-notes';
+import H4_SM_LESSONS from './h4/h4-scimath-lessons';
+import H4_SM_EXAMS from './h4/h4-scimath-exams';
+import H4_SM_NOTES from './h4/h4-scimath-notes';
+import M2_PH_LESSONS from './m2/m2-physics-lessons';
+import M2_PH_EXAMS from './m2/m2-physics-exams';
+import M2_PH_NOTES from './m2/m2-physics-notes';
+import M2_CH_LESSONS from './m2/m2-chemistry-lessons';
+import M2_CH_EXAMS from './m2/m2-chemistry-exams';
+import M2_CH_NOTES from './m2/m2-chemistry-notes';
+import M2_EN_LESSONS from './m2/m2-english-lessons';
+import M2_EN_EXAMS from './m2/m2-english-exams';
+import M2_EN_NOTES from './m2/m2-english-notes';
 import H4_GE_LESSONS from './h4/h4-geography-lessons';
 import H4_GE_EXAMS from './h4/h4-geography-exams';
 import H4_GE_NOTES from './h4/h4-geography-notes';
@@ -191,7 +209,9 @@ function extraQuestion(q, id) {
 
 // يحوّل كتاب الملفات الثلاثة (دروس، اختبارات، ملازم) إلى صيغة الشاشات.
 // لكل وحدة اختبار واحد يضم كل نماذج أسئلتها، و«اختبار الباب» هو نفسه.
-function buildBook({ id, subject, title, lessons, exams, notes, part = 1 }) {
+// secondFrom: أول صفحة من الفصل الدراسي الثاني، لكتاب لا تحمل دروسه رقم الفصل.
+function buildBook({ id, subject, title, lessons, exams, notes, part = 1, secondFrom }) {
+  const semesterOf = (u) => u.semester || (secondFrom && u.pages[0] >= secondFrom ? 2 : part);
   const units = list(lessons.chapters).filter((u) => (u.part || 1) === part); // الجزء الثاني كتاب مستقل
   const items = units.length ? units : lessons.lessons.filter((l) => (l.part || 1) === part).map((l) => ({ id: l.id, title: l.title, pages: l.pages, semester: l.semester }));
   const chapters = []; const questions = []; const monthlyExams = []; const chapterPool = {};
@@ -217,7 +237,7 @@ function buildBook({ id, subject, title, lessons, exams, notes, part = 1 }) {
     questions.push(...qs);
     const sums = mine.map((l) => ({ l, s: summaryOf(l, list(notes.summaries).find((x) => (x.lessonId || x.id) === l.id), notes.tables) }));
     chapters.push({
-      id: chId, semester: u.semester || part, title: u.title, pages: u.pages,
+      id: chId, semester: semesterOf(u), title: u.title, pages: u.pages,
       summary: {
         intro: sums.length ? sums[0].s.intro : '',
         sections: sums.flatMap(({ l, s }) => s.sections.map((x) => ({ h: sums.length > 1 ? `${l.title} — ${x.h}` : x.h, body: x.body }))),
@@ -228,13 +248,29 @@ function buildBook({ id, subject, title, lessons, exams, notes, part = 1 }) {
     });
     const marks = qs.reduce((sum, q) => sum + q.points, 0);
     const exam = {
-      id: `month-${id}-${chId}`, title: `اختبار ${u.title} (ص ${u.pages[0]}–${u.pages[1]})`, semester: u.semester || part,
+      id: `month-${id}-${chId}`, title: `اختبار ${u.title} (ص ${u.pages[0]}–${u.pages[1]})`, semester: semesterOf(u),
       durationMinutes: qs.length * 3, totalMarks: marks, passMark: Math.ceil(marks / 2), topics: [chId],
       forms: [{ key: 'A', title: '', questions: qs.map((q) => ({ ...q, topicId: chId })) }],
     };
     monthlyExams.push(exam);
     chapterPool[chId] = exam.forms[0].questions;
   });
+  // اختبارات لا درس لها (مفردات وقراءة): اختبار قائم بعنوانه حتى لا تضيع أسئلته.
+  const lessonIds = new Set(lessons.lessons.map((l) => l.id));
+  if (!exams.unitExams && part === 1) {
+    // اختبار واحد لكل وحدة يجمع مفرداتها وقراءتها.
+    const units = {};
+    list(exams.tests).filter((t) => !lessonIds.has(t.topicId)).forEach((t) => { (units[t.unit || t.id] = units[t.unit || t.id] || []).push(t); });
+    Object.entries(units).forEach(([unit, ts]) => {
+      const pages = ts[0].pages || [1, 1];
+      const qs = ts.flatMap((t) => t.slots.flatMap((s) => s.variants.map((v, i) => writtenQuestion(`${id}-${s.id}-v${i + 1}`, v, s.marks, t.pages || pages))));
+      const marks = qs.reduce((sum, q) => sum + q.points, 0);
+      monthlyExams.push({
+        id: `month-${id}-unit-${unit}`, title: `اختبار المفردات والقراءة (الوحدة ${unit})`, semester: semesterOf({ pages }),
+        durationMinutes: qs.length * 3, totalMarks: marks, passMark: Math.ceil(marks / 2), topics: [], forms: [{ key: 'A', title: '', questions: qs }],
+      });
+    });
+  }
   // المطالعة والإنشاء (وفي الإنكليزي الإملاء أيضاً): اختبارات بعنوانها الخاص، بلا دروس ولا دمج مع القواعد.
   list(exams.extraExams).filter((x) => (x.part || 1) === part).forEach((x) => {
     const qs = x.items.map((q, i) => extraQuestion(q, `${id}-${x.id}-${i + 1}`));
@@ -254,15 +290,32 @@ const M1_MORE = () => [
   ['m1et', 'التربية الأخلاقية', 'التربية الأخلاقية', M1_ET_LESSONS, M1_ET_EXAMS, M1_ET_NOTES],
 ].flatMap(([id, subject, title, lessons, exams, notes]) => [1, 2].map((part) => buildBook({ id: `${id}${part}`, part, subject, title: `${title}: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons, exams, notes })));
 
-const H4_BOOKS = () => [
+// الرابع الإعدادي فرعان. الكتب في مجلد واحد (data/books/h4)، وهذا السجل يحدد المشترك منها وخاصة كل فرع.
+const H4_SHARED = () => [
   ...[1, 2].map((part) => buildBook({ id: `h4ar${part}`, part, subject: 'اللغة العربية', title: `اللغة العربية: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: H4_AR_LESSONS, exams: H4_AR_EXAMS, notes: H4_AR_NOTES })),
   buildBook({ id: 'h4en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: H4_EN_LESSONS, exams: H4_EN_EXAMS, notes: H4_EN_NOTES }),
   buildBook({ id: 'h4is1', subject: 'التربية الإسلامية', title: 'القرآن الكريم والتربية الإسلامية', lessons: H4_IS_LESSONS, exams: H4_IS_EXAMS, notes: H4_IS_NOTES }),
+];
+// الأدبي: يبقى رمزه h4 حتى لا يفقد طلابه تقدمهم.
+const H4_BOOKS = () => [
+  ...H4_SHARED(),
   buildBook({ id: 'h4ma1', subject: 'الرياضيات', title: 'الرياضيات (الأدبي)', lessons: H4_MA_LESSONS, exams: H4_MA_EXAMS, notes: H4_MA_NOTES }),
   buildBook({ id: 'h4hi1', subject: 'التاريخ', title: 'تاريخ الحضارة', lessons: H4_HI_LESSONS, exams: H4_HI_EXAMS, notes: H4_HI_NOTES }),
   buildBook({ id: 'h4ge1', subject: 'الجغرافية', title: 'الجغرافية', lessons: H4_GE_LESSONS, exams: H4_GE_EXAMS, notes: H4_GE_NOTES }),
   buildBook({ id: 'h4so1', subject: 'علم الاجتماع', title: 'علم الاجتماع', lessons: H4_SO_LESSONS, exams: H4_SO_EXAMS, notes: H4_SO_NOTES }),
 ];
+const H4_SCIENCE_BOOKS = () => [
+  ...H4_SHARED(),
+  buildBook({ id: 'h4sm1', subject: 'الرياضيات', title: 'الرياضيات (العلمي)', lessons: H4_SM_LESSONS, exams: H4_SM_EXAMS, notes: H4_SM_NOTES }),
+  buildBook({ id: 'h4ph1', subject: 'الفيزياء', title: 'الفيزياء', lessons: H4_PH_LESSONS, exams: H4_PH_EXAMS, notes: H4_PH_NOTES }),
+  buildBook({ id: 'h4ch1', subject: 'الكيمياء', title: 'الكيمياء', lessons: H4_CH_LESSONS, exams: H4_CH_EXAMS, notes: H4_CH_NOTES }),
+  buildBook({ id: 'h4bi1', subject: 'الأحياء', title: 'الأحياء', lessons: H4_BI_LESSONS, exams: H4_BI_EXAMS, notes: H4_BI_NOTES }),
+];
+
+// الثاني المتوسط: ملفات الفيزياء والإنكليزي والكيمياء الجديدة. تبقى معرّفات الكتب كما كانت.
+const M2_PHY = () => buildBook({ id: 'phy', subject: 'الفيزياء', title: 'الفيزياء', lessons: M2_PH_LESSONS, exams: M2_PH_EXAMS, notes: M2_PH_NOTES, secondFrom: 45 });
+const M2_CHEM = () => buildBook({ id: 'chem', subject: 'الكيمياء', title: 'الكيمياء', lessons: M2_CH_LESSONS, exams: M2_CH_EXAMS, notes: M2_CH_NOTES, secondFrom: 56 });
+const M2_ENG = () => buildBook({ id: 'eng', subject: 'اللغة الإنجليزية', title: 'اللغة الإنجليزية: English for Iraq', lessons: M2_EN_LESSONS, exams: M2_EN_EXAMS, notes: M2_EN_NOTES, secondFrom: 47 });
 
 // كتب حقيقية لكل صف تُضاف هنا. الصفوف التي ليس لها كتب حقيقية تعرض الكتب التجريبية.
 // كتب m2 وp6 ملف واحد مكتفٍ بنفسه (الملخصات والدروس والأسئلة داخله) يستورد أدوات الأسئلة من '../qhelp' فقط.
@@ -273,7 +326,8 @@ const REAL_BOOKS = {
   h4: H4_BOOKS,
   m1: () => [1, 2].map((part) => buildBook({ id: `m1ar${part}`, part, subject: 'اللغة العربية', title: `اللغة العربية: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_AR_LESSONS, exams: M1_AR_EXAMS, notes: M1_AR_NOTES })).concat(buildBook({ id: 'm1en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: M1_EN_LESSONS, exams: M1_EN_EXAMS, notes: M1_EN_NOTES })).concat([1, 2].map((part) => buildBook({ id: `m1ch${part}`, part, subject: 'الكيمياء', title: `الكيمياء: الفصل الدراسي ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_CH_LESSONS, exams: M1_CH_EXAMS, notes: M1_CH_NOTES }))).concat(buildBook({ id: 'm1ph', subject: 'الفيزياء', title: 'الفيزياء', lessons: M1_PH_LESSONS, exams: M1_PH_EXAMS, notes: M1_PH_NOTES })).concat(buildBook({ id: 'm1ma', subject: 'الرياضيات', title: 'الرياضيات', lessons: M1_MA_LESSONS, exams: M1_MA_EXAMS, notes: M1_MA_NOTES })).concat([buildBook({ id: 'm1bi', subject: 'الأحياء', title: 'الأحياء', lessons: M1_BI_LESSONS, exams: M1_BI_EXAMS, notes: M1_BI_NOTES }), ...[1, 2].map((part) => buildBook({ id: `m1so${part}`, part, subject: 'الاجتماعيات', title: `الاجتماعيات: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_SO_LESSONS, exams: M1_SO_EXAMS, notes: M1_SO_NOTES }))]).concat(M1_MORE()),
   m3: () => [buildBook({ id: 'm3is1', subject: 'التربية الإسلامية', title: 'القرآن الكريم والتربية الإسلامية', lessons: M3_IS_LESSONS, exams: M3_IS_EXAMS, notes: M3_IS_NOTES }), buildBook({ id: 'm3so1', subject: 'الاجتماعيات', title: 'الاجتماعيات', lessons: M3_SO_LESSONS, exams: M3_SO_EXAMS, notes: M3_SO_NOTES }), buildBook({ id: 'm3bi1', subject: 'الأحياء', title: 'الإنسان وصحته', lessons: M3_BI_LESSONS, exams: M3_BI_EXAMS, notes: M3_BI_NOTES }), buildBook({ id: 'm3ma1', subject: 'الرياضيات', title: 'الرياضيات', lessons: M3_MA_LESSONS, exams: M3_MA_EXAMS, notes: M3_MA_NOTES }), buildBook({ id: 'm3ph1', subject: 'الفيزياء', title: 'الفيزياء', lessons: M3_PH_LESSONS, exams: M3_PH_EXAMS, notes: M3_PH_NOTES }), buildBook({ id: 'm3ch1', subject: 'الكيمياء', title: 'الكيمياء', lessons: M3_CH_LESSONS, exams: M3_CH_EXAMS, notes: M3_CH_NOTES }), buildBook({ id: 'm3ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M3_AR_LESSONS, exams: M3_AR_EXAMS, notes: M3_AR_NOTES }), buildBook({ id: 'm3en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: M3_EN_LESSONS, exams: M3_EN_EXAMS, notes: M3_EN_NOTES })],
-  m2: () => [AR1, AR2, ISL, BIO, SOC, PHY, MTH, ENG, ETH, COMP, CHEM],
+  h4s: H4_SCIENCE_BOOKS,
+  m2: () => [AR1, AR2, ISL, BIO, SOC, M2_PHY(), MTH, M2_ENG(), ETH, COMP, M2_CHEM()],
   p5: () => [P5_SOC, P5_ISL, P5_MATH, P5_MEX, P5_SCI, P5_AR, P5_EN],
   p6: () => [P6_SOC, P6_ISL, P6_MATH, P6_MATHEX, P6_SCI, P6_AR, P6_EN],
 };
