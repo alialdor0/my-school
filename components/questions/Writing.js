@@ -160,6 +160,10 @@ export function WritingAuto({ q, model, answer, onChange, label, defer }) {
     const r = judgeAnswer(a.text, target);
     onChange({ ...a, submitted: true, shown: true, orig: a.text || '', rate: r.pass ? 1 : Math.round(r.similarity * 100) / 100, auto: Math.round(r.similarity * 100) });
   };
+  // المصحح الآلي قد يفوته معنى صحيح بصياغة أخرى: يقارن الطالب بنفسه، ويُسجَّل أن الدرجة بتقييمه.
+  const claim = () => Alert.alert('قارن بصدق', `الإجابة النموذجية:\n${model}\n\nهل تقول إجابتك المعنى نفسه؟ ستُحتسب صحيحة ويُكتب أنها بتقييمك.`, [
+    { text: 'لا', style: 'cancel' }, { text: 'نعم', onPress: () => onChange({ ...a, rate: 1, self: true }) },
+  ]);
   const hint = () => {
     const st = writingHintStep(q, a.text, model, a.hints || 0);
     if (!st) return;
@@ -202,13 +206,21 @@ export function WritingAuto({ q, model, answer, onChange, label, defer }) {
         <Card><Txt weight="700">تم حفظ إجابتك. تظهر النتيجة والإجابة النموذجية بعد تسليم الاختبار.</Txt></Card>
       ) : (
         <View>
-          <Card style={{ borderColor: j.pass ? theme.primary : theme.danger, borderWidth: 2 }}>
+          <Card style={{ borderColor: j.pass || a.self ? theme.primary : theme.danger, borderWidth: 2 }}>
             <View accessible accessibilityLiveRegion="polite">
-              <Txt size={20} weight="800" color={j.pass ? theme.primary : theme.danger}>{j.pass ? '✓ صح' : j.similarity > 0 ? `◐ تطابقت إجابتك ${Math.round(j.similarity * 100)}٪ وأخذت درجتها` : '✗ خطأ'}</Txt>
+              <Txt size={20} weight="800" color={j.pass || a.self ? theme.primary : theme.danger}>{j.pass || a.self ? '✓ صح' : j.similarity > 0 ? `◐ تطابقت إجابتك ${Math.round(j.similarity * 100)}٪ وأخذت درجتها` : '✗ خطأ'}</Txt>
               {filled || a.hints || a.bank ? <Txt color={theme.sub}>{`خُصم ${pct}٪ لمساعدة بيبو.`}</Txt> : null}
             </View>
           </Card>
-          {!numeric && !filled ? <Card><Txt weight="700">كلماتك مقارنة بالنموذج</Txt><Marks own items={checkOwn(a.orig !== undefined ? a.orig : a.text, target)} /></Card> : null}
+          {!numeric && !filled && (j.matched.length || j.missing.length) ? (
+            <Card>
+              {j.matched.length ? <Txt color={theme.primary}>{`✓ أصبت: ${j.matched.slice(0, 8).join('، ')}`}</Txt> : null}
+              {!j.pass && j.missing.length ? <Txt style={{ marginTop: 4 }}>{`➕ ينقصك: ${j.missing.join('، ')}`}</Txt> : null}
+              {j.opposite ? <Txt weight="700" color={theme.danger} style={{ marginTop: 4 }}>⚠️ انتبه: في إجابتك نفي أو عكس لما في النموذج.</Txt> : null}
+            </Card>
+          ) : null}
+          {!j.pass && !numeric && !filled && !a.self ? <Btn title="🙋 إجابتي تحمل المعنى نفسه" kind="outline" onPress={claim} /> : null}
+          {a.self ? <Txt color={theme.sub}>احتُسبت بتقييمك أنت.</Txt> : null}
           <Card><AnswerBlock q={q} answer={a} title="الإجابة النموذجية" text={model} withExplain={false} /></Card>
           <Explain q={q} answer={a} />
         </View>
