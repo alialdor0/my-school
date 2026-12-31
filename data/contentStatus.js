@@ -7,7 +7,8 @@ export const PARTIAL = { state: 'partial', label: 'نسخة تجريبية غي�
 // الصفوف المتحقق منها صراحة. غيرها يُحدَّد بحسب وجود كتب فعلية أو نماذج تجريبية.
 // الأول والثالث المتوسط والرابع الإعدادي: بعض المواد وما زالت مسودة.
 export const DRAFT_ARABIC = { state: 'partial', label: 'بعض المواد، مسودة قيد المراجعة', note: 'المتوفر لهذا الصف بعض المواد فقط، ولم تُراجع بعد. راجع الإجابات مع كتابك ومدرسك.' };
-export const CONTENT_STATUS = { m1: DRAFT_ARABIC, m2: VERIFIED, m3: DRAFT_ARABIC, h4: DRAFT_ARABIC };
+export const DRAFT_SOME = { state: 'partial', label: 'بعض المواد ما زالت مسودة', note: 'الفيزياء والكيمياء والإنكليزي محدَّثة ولم تُراجع بعد. راجع الإجابات مع كتابك ومدرسك.' };
+export const CONTENT_STATUS = { m1: DRAFT_ARABIC, m2: DRAFT_SOME, m3: DRAFT_ARABIC, h4: DRAFT_ARABIC, h4s: DRAFT_ARABIC };
 
 export function contentStatusOf(gradeId) {
   if (CONTENT_STATUS[gradeId]) return CONTENT_STATUS[gradeId];
