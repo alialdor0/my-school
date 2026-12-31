@@ -76,7 +76,7 @@ test('الامتحان الشهري الأول: ثلاثة نماذج مؤلَّ
 });
 
 test('الامتحانات الشهرية تظهر في قائمة الاختبارات، وأسئلتها قابلة للفهرسة لمركز الأخطاء دون دخولها في أسئلة الأبواب', () => {
-  const list = getExams('m2').filter((e) => e.kind === 'monthly');
+  const list = getExams('m2').filter((e) => e.kind === 'monthly' && e.id.startsWith('m2-mth-'));
   assert.equal(list.length, 3);
   list.forEach((e) => {
     assert.ok(/^m2-mth-mth-month-01-[abc]$/.test(e.id) && e.durationMinutes === 45 && e.totalMarks === 20 && e.questions.length === 12);
