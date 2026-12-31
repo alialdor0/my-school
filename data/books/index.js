@@ -12,7 +12,6 @@ import { P5_ISL } from './p5/p5-islamic';
 import { P5_MATH } from './p5/p5-math';
 import { P5_MEX } from './p5/p5-mathex';
 import { P5_SCI } from './p5/p5-science';
-import { P5_AR } from './p5/p5-arabic';
 import { P5_EN } from './p5/p5-english';
 import { P6_ISL } from './p6/p6-islamic';
 import { P6_AR } from './p6/p6-arabic';
@@ -96,6 +95,15 @@ import M2_CH_NOTES from './m2/m2-chemistry-notes';
 import M2_EN_LESSONS from './m2/m2-english-lessons';
 import M2_EN_EXAMS from './m2/m2-english-exams';
 import M2_EN_NOTES from './m2/m2-english-notes';
+import H4_CO_LESSONS from './h4/h4-computer-lessons';
+import H4_CO_EXAMS from './h4/h4-computer-exams';
+import H4_CO_NOTES from './h4/h4-computer-notes';
+import H4_BA_LESSONS from './h4/h4-baath-lessons';
+import H4_BA_EXAMS from './h4/h4-baath-exams';
+import H4_BA_NOTES from './h4/h4-baath-notes';
+import P5_AR_LESSONS from './p5/p5-arabic-lessons';
+import P5_AR_EXAMS from './p5/p5-arabic-exams';
+import P5_AR_NOTES from './p5/p5-arabic-notes';
 import H4_GE_LESSONS from './h4/h4-geography-lessons';
 import H4_GE_EXAMS from './h4/h4-geography-exams';
 import H4_GE_NOTES from './h4/h4-geography-notes';
@@ -295,6 +303,8 @@ const H4_SHARED = () => [
   ...[1, 2].map((part) => buildBook({ id: `h4ar${part}`, part, subject: 'اللغة العربية', title: `اللغة العربية: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: H4_AR_LESSONS, exams: H4_AR_EXAMS, notes: H4_AR_NOTES })),
   buildBook({ id: 'h4en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: H4_EN_LESSONS, exams: H4_EN_EXAMS, notes: H4_EN_NOTES }),
   buildBook({ id: 'h4is1', subject: 'التربية الإسلامية', title: 'القرآن الكريم والتربية الإسلامية', lessons: H4_IS_LESSONS, exams: H4_IS_EXAMS, notes: H4_IS_NOTES }),
+  buildBook({ id: 'h4co1', subject: 'الحاسوب', title: 'الحاسوب', lessons: H4_CO_LESSONS, exams: H4_CO_EXAMS, notes: H4_CO_NOTES }),
+  buildBook({ id: 'h4ba1', subject: 'جرائم البعث', title: 'جرائم نظام البعث', lessons: H4_BA_LESSONS, exams: H4_BA_EXAMS, notes: H4_BA_NOTES }),
 ];
 // الأدبي: يبقى رمزه h4 حتى لا يفقد طلابه تقدمهم.
 const H4_BOOKS = () => [
@@ -312,6 +322,9 @@ const H4_SCIENCE_BOOKS = () => [
   buildBook({ id: 'h4bi1', subject: 'الأحياء', title: 'الأحياء', lessons: H4_BI_LESSONS, exams: H4_BI_EXAMS, notes: H4_BI_NOTES }),
 ];
 
+// الخامس الابتدائي: ملفات العربي الجديدة، بمعرّف الكتاب القديم.
+const P5_ARABIC = () => buildBook({ id: 'p5-ar', subject: 'قواعد اللغة العربية', title: 'قواعد اللغة العربية', lessons: P5_AR_LESSONS, exams: P5_AR_EXAMS, notes: P5_AR_NOTES, secondFrom: 46 });
+
 // الثاني المتوسط: ملفات الفيزياء والإنكليزي والكيمياء الجديدة. تبقى معرّفات الكتب كما كانت.
 const M2_PHY = () => buildBook({ id: 'phy', subject: 'الفيزياء', title: 'الفيزياء', lessons: M2_PH_LESSONS, exams: M2_PH_EXAMS, notes: M2_PH_NOTES, secondFrom: 45 });
 const M2_CHEM = () => buildBook({ id: 'chem', subject: 'الكيمياء', title: 'الكيمياء', lessons: M2_CH_LESSONS, exams: M2_CH_EXAMS, notes: M2_CH_NOTES, secondFrom: 56 });
@@ -328,7 +341,7 @@ const REAL_BOOKS = {
   m3: () => [buildBook({ id: 'm3is1', subject: 'التربية الإسلامية', title: 'القرآن الكريم والتربية الإسلامية', lessons: M3_IS_LESSONS, exams: M3_IS_EXAMS, notes: M3_IS_NOTES }), buildBook({ id: 'm3so1', subject: 'الاجتماعيات', title: 'الاجتماعيات', lessons: M3_SO_LESSONS, exams: M3_SO_EXAMS, notes: M3_SO_NOTES }), buildBook({ id: 'm3bi1', subject: 'الأحياء', title: 'الإنسان وصحته', lessons: M3_BI_LESSONS, exams: M3_BI_EXAMS, notes: M3_BI_NOTES }), buildBook({ id: 'm3ma1', subject: 'الرياضيات', title: 'الرياضيات', lessons: M3_MA_LESSONS, exams: M3_MA_EXAMS, notes: M3_MA_NOTES }), buildBook({ id: 'm3ph1', subject: 'الفيزياء', title: 'الفيزياء', lessons: M3_PH_LESSONS, exams: M3_PH_EXAMS, notes: M3_PH_NOTES }), buildBook({ id: 'm3ch1', subject: 'الكيمياء', title: 'الكيمياء', lessons: M3_CH_LESSONS, exams: M3_CH_EXAMS, notes: M3_CH_NOTES }), buildBook({ id: 'm3ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M3_AR_LESSONS, exams: M3_AR_EXAMS, notes: M3_AR_NOTES }), buildBook({ id: 'm3en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: M3_EN_LESSONS, exams: M3_EN_EXAMS, notes: M3_EN_NOTES })],
   h4s: H4_SCIENCE_BOOKS,
   m2: () => [AR1, AR2, ISL, BIO, SOC, M2_PHY(), MTH, M2_ENG(), ETH, COMP, M2_CHEM()],
-  p5: () => [P5_SOC, P5_ISL, P5_MATH, P5_MEX, P5_SCI, P5_AR, P5_EN],
+  p5: () => [P5_SOC, P5_ISL, P5_MATH, P5_MEX, P5_SCI, P5_ARABIC(), P5_EN],
   p6: () => [P6_SOC, P6_ISL, P6_MATH, P6_MATHEX, P6_SCI, P6_AR, P6_EN],
 };
 
