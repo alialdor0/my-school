@@ -1,3 +1,4 @@
+import { contradicts, isFiller, sameForm, synonyms } from './meaning';
 // أدوات مقارنة كتابة الطالب بالإجابة النموذجية، كلمة كلمة.
 // نتجاهل التشكيل وعلامات الترقيم، ونبقي الهمزات والتاء المربوطة كما هي لأنها من الإملاء.
 const MARKS = /[\u064B-\u0652\u0670\u0640]/g;
@@ -60,7 +61,7 @@ export function copyAccuracy(typed, model) {
 }
 
 // ---------- التصحيح التلقائي للإجابات الكتابية ----------
-// الإجابة تُعدّ صحيحة إذا بلغ تطابقها مع النموذج 80٪ (مقياس F على كلمات الإجابة، بعد توحيد الهمزات والتاء المربوطة والألف المقصورة
+// الإجابة تُعدّ صحيحة إذا ذكر الطالب 80٪ من كلمات النموذج المهمة (بعد توحيد الهمزات والتاء المربوطة والألف المقصورة
 // والأرقام الهندية). الأرقام تُحتسب كلمات، فنقصها يخفض النسبة. وإن كان النموذج عدداً (أو عدداً مع وحدة) فالمقارنة بالقيمة.
 // يُتسامح مع خطأ إملائي واحد في الكلمة العربية الطويلة (6 حروف فأكثر)، ومع «ال» التعريف (الماء = ماء).
 export const AUTO_PASS = 0.8;
@@ -164,21 +165,33 @@ function oneEdit(a, b) {
   return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
 }
 // الكلمات العربية الطويلة فقط (6 حروف فأكثر)، فلا تُقبل كلمة قصيرة مختلفة المعنى (حار وجار)، ولا الإنجليزية لأن الإملاء فيها مقصود.
-const nearWord = (a, b) => a.length >= 6 && b.length >= 6 && isArabicWord(a) && isArabicWord(b) && oneEdit(a, b);
+// «المعلمون» و«المعلمين» صيغتان لا خطأ إملائي: الإعراب مقصود.
+const CASE_END = /(ون|ين|ان)$/;
+const nearWord = (a, b) => !(CASE_END.test(a) && CASE_END.test(b) && a.slice(-2) !== b.slice(-2)) && a.length >= 6 && b.length >= 6 && isArabicWord(a) && isArabicWord(b) && oneEdit(a, b);
 
 // كلمات مهمة لا نذكرها لبيبو على أنها «ناقصة».
 const STOP = new Set(['في', 'من', 'على', 'الي', 'عن', 'التي', 'الذي', 'الذين', 'هو', 'هي', 'ما', 'ان', 'او', 'ثم', 'كان', 'كانت', 'هذا', 'هذه', 'ذلك', 'مع', 'بين', 'قد', 'لا', 'كل', 'حيث', 'لان', 'بعد', 'قبل', 'عند', 'الا']);
 
-// يرجع { kind, pass, similarity (0..1), missing: كلمات مهمة غابت (بصيغتها الأصلية), threshold }.
+// يرجع { kind, pass, similarity (0..1), matched, missing: نقاط غابت (بصيغتها الأصلية), threshold, opposite }.
+// الدرجة بقدر ما ذكره الطالب من كلمات النموذج المهمة، فلا تضره الإطالة، ويُقبل اختلاف صيغة الكلمة ومرادفها.
 export function judgeAnswer(typed, model) {
   const raw = String(typed == null ? '' : typed).trim();
   const q = sameQuantity(raw, model);
-  if (q !== null) return { kind: 'number', pass: q, similarity: q ? 1 : 0, missing: [], threshold: 1 };
-  const mOrig = String(model || '').split(/\s+/);
-  const mw = [...new Set(looseWordsOf(model))];
-  const tw = [...new Set(looseWordsOf(raw))];
-  if (!mw.length) { const same = tw.length === 0 && raw === ''; return { kind: 'text', pass: false, similarity: same ? 1 : 0, missing: [], threshold: AUTO_PASS }; }
-  // كل كلمة من النموذج تقابل كلمة واحدة مما كتبه الطالب: المطابقة التامة أولاً، ثم «ال»، ثم الخطأ الإملائي الواحد.
+  if (q !== null) return { kind: 'number', pass: q, similarity: q ? 1 : 0, matched: [], missing: [], threshold: 1 };
+  // ما طابق النموذج حرفياً صحيح دائماً، ولو كان رموزاً أو حروفاً منفردة (∅، D و A).
+  const exact = (s) => normalizeDigits(String(s || '')).replace(/[\u064B-\u0652\u0640\s.،؛؟!]/g, '').toLowerCase();
+  if (raw && exact(raw) === exact(model)) return { kind: 'text', pass: true, similarity: 1, matched: [], missing: [], threshold: AUTO_PASS, opposite: false };
+  // «1977م» ← «1977» و«م»
+  const split = (s) => normalizeDigits(s).replace(/(\d)(?=\p{L})/gu, '$1 ').replace(/(\p{L})(?=\d)/gu, '$1 ');
+  const tokens = (s) => split(String(s || '')).split(/\s+/).map(looseWord).filter(Boolean);
+  const content = (list) => [...new Set(list.filter((w) => (w.length > 1 || /^\d$/.test(w)) && !isFiller(w, STOP)))];
+  const all = tokens(model); const mine = tokens(raw);
+  // نموذج كله كلمات شائعة (مثل «قبل»): نقارن كلماته كما هي.
+  const mw = content(all).length ? content(all) : [...new Set(all.filter((w) => w.length > 1))];
+  const tw = content(all).length ? content(mine) : [...new Set(mine.filter((w) => w.length > 1))];
+  if (!mw.length) return { kind: 'text', pass: false, similarity: 0, matched: [], missing: [], threshold: AUTO_PASS };
+  // الإجابة القصيرة جداً قد تكون الصيغة نفسها هي المطلوبة (المعلمون/المعلمين)، فلا تُقص لواحقها.
+  const loose = mw.length > 2;
   const used = new Set(); const got = new Set();
   const take = (same) => mw.forEach((w) => {
     if (got.has(w)) return;
@@ -187,11 +200,22 @@ export function judgeAnswer(typed, model) {
   });
   take((x, w) => x === w);
   take((x, w) => stripAl(x) === stripAl(w));
+  take((x, w) => !/\d/.test(w) && sameForm(x, w, loose));
+  take(synonyms);
   take(nearWord);
-  const recall = got.size / mw.length;
-  const precision = tw.length ? used.size / tw.length : 0;
-  const f1 = precision + recall ? (2 * precision * recall) / (precision + recall) : 0;
-  const seen = new Set(); const missing = [];
-  mOrig.forEach((o) => { const l = looseWord(o); if (l.length > 1 && !got.has(l) && !STOP.has(l) && !seen.has(l)) { seen.add(l); missing.push(cleanWord(o)); } });
-  return { kind: 'text', pass: f1 >= AUTO_PASS, similarity: f1, missing: missing.slice(0, 5), threshold: AUTO_PASS };
+  let score = got.size / mw.length;
+  const opposite = contradicts(mine, all, (x) => mw.some((w) => sameForm(x, w, true)));
+  if (opposite) score = Math.min(score, 0.4);
+  // سرد كلمات كثيرة لا صلة لها لا يصنع إجابة صحيحة.
+  const extra = tw.length - used.size;
+  if (extra > (mw.length <= 3 ? 6 : Math.max(10, mw.length * 3))) score = Math.min(score, 0.5);
+  // العدد المطلوب لا يُستغنى عنه.
+  const numberMissing = mw.some((w) => /^\d+$/.test(w) && !got.has(w));
+  const seen = new Set(); const missing = []; const matched = [];
+  split(String(model || '')).split(/\s+/).forEach((o) => {
+    const l = looseWord(o);
+    if (!mw.includes(l) || seen.has(l)) return;
+    seen.add(l); (got.has(l) ? matched : missing).push(cleanWord(o));
+  });
+  return { kind: 'text', pass: score >= AUTO_PASS && !numberMissing, similarity: numberMissing ? Math.min(score, 0.7) : score, matched, missing: missing.slice(0, 5), threshold: AUTO_PASS, opposite };
 }

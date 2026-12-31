@@ -1,5 +1,6 @@
+import { FILLER } from './meaning';
 // تصحيح الأسئلة وحساب الدرجات.
-import { copyAccuracy, isNumericAnswer, minWords, sameQuantity, wordsOf } from './arabic';
+import { copyAccuracy, isNumericAnswer, minWords, sameQuantity, wordsOf, looseWord } from './arabic';
 import { sameChoice } from './matchUi';
 import { applyPenalty } from './hints';
 import { checkAssemble, pickedTexts } from './assemble';
@@ -66,6 +67,10 @@ export function isAnswered(a) {
 }
 
 // يرجع نسبة الصحة من 0 إلى 1.
+// الفراغ العربي: الكلمات المهمة نفسها دون «ال» وكلمات التمهيد. الصيغة تبقى كما هي لأنها قد تكون المطلوبة.
+const blankKey = (s) => String(s || '').split(/\s+/).map(looseWord).filter((w) => w && !FILLER.has(w)).map((w) => w.replace(/^ال(?=.{2,})/, '')).join(' ');
+const sameBlank = (a, x) => /[\u0621-\u064A]/.test(String(x)) && !/[0-9\u0660-\u0669]/.test(String(x)) && !!blankKey(x) && blankKey(a) === blankKey(x);
+
 export function gradeQuestion(q, a) {
   if (!isAnswered(a)) return 0;
   // الاختبار الشفهي: ولي الأمر يقيّم الإجابة مباشرة (0 أو 0.5 أو 1) لأي نوع سؤال.
@@ -74,7 +79,7 @@ export function gradeQuestion(q, a) {
     // أكمل الفراغ: مطابقة النص بعد التوحيد، وإن كان الجواب عدداً فبقيمته (7 000 = 7,000 = ٧٠٠٠، و«5 سم» تقبل 5).
     case 'fill': {
       const keys = [q.answer, ...(q.accepted || [])];
-      return keys.some((x) => norm(x) === norm(a) || sameQuantity(a, x) === true) ? 1 : 0;
+      return keys.some((x) => norm(x) === norm(a) || sameQuantity(a, x) === true || sameBlank(a, x)) ? 1 : 0;
     }
     case 'tf': return a === q.answer ? 1 : 0;
     case 'def':
