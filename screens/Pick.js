@@ -38,6 +38,7 @@ export default function Pick({ mode, stageId, canBack, onBack, onStage, onGrade 
               ) : (
                 <View>
                   <Txt size={20} weight="700">{it.name}</Txt>
+                  {it.tag ? <Txt size={14} color={theme.sub}>{it.tag}</Txt> : null}
                   {mode === 'grade' ? <Txt size={13} weight="700" color={contentStatusOf(it.id).state === 'verified' ? theme.primary : theme.danger}>{`${contentStatusOf(it.id).state === 'verified' ? '✓' : '⚠'} ${contentStatusOf(it.id).label}`}</Txt> : null}
                 </View>
               )}
