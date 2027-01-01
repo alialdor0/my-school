@@ -17,3 +17,10 @@ test('إنكليزي الثاني المتوسط: اختبارات المفرد�
   assert.equal(eng.chapters.length, 24);
   assert.equal(eng.monthlyExams.filter((e) => /المفردات/.test(e.title)).length, 8);
 });
+
+test('الملفات الجديدة للثاني المتوسط والخامس تحل محل القديمة، وتمارين رياضيات الخامس أزيلت', () => {
+  assert.ok(!ids('p5').includes('p5-mex'));
+  assert.equal(getBooks('p5').find((b) => b.id === 'p5-math').chapters.length, 22);
+  assert.equal(getBooks('p5').find((b) => b.id === 'p5-en').chapters.length, 20);
+  assert.deepEqual(['ar1', 'ar2', 'mth', 'mth2'].filter((x) => ids('m2').includes(x)), ['ar1', 'ar2', 'mth']);
+});

@@ -90,5 +90,5 @@ test('كل أسئلة الوصل والترتيب في الكتب: إجابته�
       if (x.type === 'order') { order += 1; assert.equal(gradeQuestion(x, x.items.map((_, i) => i)), 1, x.id); }
     });
   })));
-  assert.ok(match > 100 && dup >= 26 && order > 100, `match=${match} dup=${dup} order=${order}`);
+  assert.ok(match > 100 && dup >= 19 && order > 90, `match=${match} dup=${dup} order=${order}`);
 });
