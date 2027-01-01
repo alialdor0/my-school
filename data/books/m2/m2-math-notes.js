@@ -511,6 +511,732 @@ export default {
     }
    ],
    "definitions": []
+  },
+  {
+   "id": "c4-1",
+   "title": "ملخص حل معادلات الدرجة الأولى بمتغير واحد بخطوتين (ص75–78)",
+   "pages": [
+    75,
+    78
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "نضيف أو نطرح العدد نفسه من الطرفين حتى يبقى المتغير وحده.",
+      "نضرب أو نقسم الطرفين على العدد نفسه غير الصفري."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "5x − 8 = 4x + 8 ⇒ x = 16",
+      "x ÷ 12 = 4 ⇒ x = 48"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تغير طرفًا واحدًا.",
+      "لا تقسم على صفر."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c4-2",
+   "title": "ملخص حل معادلات الدرجة الأولى بمتغير واحد بعدة خطوات (ص79–82)",
+   "pages": [
+    79,
+    82
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "نوزع، ثم نجمع حدود المتغير في طرف والأعداد في الطرف الآخر.",
+      "|x| = a حيث a موجب لها حلان: a و −a. وإن كان a سالبًا فلا حل."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "2(z − 8) + 16 = 36 ⇒ z = 18",
+      "|x − 27| = 2 ⇒ x = 29 أو x = 25"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تنس توزيع العدد على كل القوس.",
+      "لا تنس الحل الثاني."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c4-3",
+   "title": "ملخص حل معادلات الدرجة الثانية بمتغير واحد (ص83–86)",
+   "pages": [
+    83,
+    86
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "x² = a حيث a موجب لها جذران: ±√a.",
+      "إذا كان a×b = 0 فإن a = 0 أو b = 0."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "x² = 36 ⇒ x = ±6",
+      "(x − 3)(x + 5) = 0 ⇒ 3 أو −5"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تنس السالب.",
+      "لا تطبقها والطرف ليس صفرًا."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c4-4",
+   "title": "ملخص حل المتباينات الجبرية ذات الخطوتين (ص87–90)",
+   "pages": [
+    87,
+    90
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "إضافة العدد نفسه للطرفين لا تغير اتجاه المتباينة.",
+      "الضرب أو القسمة على عدد سالب يقلب اتجاه المتباينة."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "3x − 12 ≤ 2x − 6 ⇒ x ≤ 6",
+      "6y ÷ (−2) < 3 ⇒ y > −1"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تقلب الإشارة عند الجمع.",
+      "لا تنس القلب مع السالب."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c4-5",
+   "title": "ملخص حل المتباينات الجبرية متعددة الخطوات (ص91–94)",
+   "pages": [
+    91,
+    94
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "وزّع، اجمع المتشابهة، انقل المتغير إلى طرف، ثم اقسم على معامله.",
+      "مجموعة الحل كل الأعداد التي تجعل المتباينة صحيحة."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "8(t − 3) < 7(t − 5) ⇒ t < −11",
+      "600 − 8x ≥ 440 ⇒ x ≤ 20"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تنس قلب الاتجاه مع السالب.",
+      "لا تكتف بعدد واحد."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c5-1",
+   "title": "ملخص علاقة الزوايا والمستقيمات (نظريات) (ص98–101)",
+   "pages": [
+    98,
+    101
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "إذا قطع مستقيم مستقيمين متوازيين فالمتناظرتان متساويتان والمتبادلتان متساويتان.",
+      "الداخليتان في جهة واحدة مجموعهما 180°. وعكس المبرهنات يثبت التوازي."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "m∠1 = m∠2 متبادلتان",
+      "30° + 150° = 180°، فالمستقيمان متوازيان"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تخلط المتبادلة بالمتقابلة بالرأس.",
+      "لا تثبت التوازي دون شرط."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c5-2",
+   "title": "ملخص تطابق المثلثات (ص102–105)",
+   "pages": [
+    102,
+    105
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "المثلثان متطابقان إذا تطابقت العناصر الستة المتناظرة.",
+      "ثلاثة أضلاع، أو ضلعان والزاوية بينهما، أو زاويتان والضلع بينهما."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "△ABC ≅ △DEF",
+      "ضلعان 3 و4 والزاوية بينهما 90°"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تهمل ترتيب الرؤوس.",
+      "تساوي الزوايا وحدها لا يكفي."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c5-3",
+   "title": "ملخص خواص المثلثات: متساوي الساقين والأضلاع والقائم (ص106–109)",
+   "pages": [
+    106,
+    109
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "زاويتا القاعدة متساويتان في متساوي الساقين، وكل زاوية 60° في متساوي الأضلاع.",
+      "مربع الوتر يساوي مجموع مربعي الضلعين القائمين."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "رأس 36° ⇒ القاعدة 72°",
+      "3² + 4² = 5²"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تقسم 180 قبل طرح الرأس.",
+      "الوتر أطول الأضلاع."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c5-4",
+   "title": "ملخص متوازي الأضلاع والمعين وشبه المنحرف (ص110–113)",
+   "pages": [
+    110,
+    113
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "المتقابلات متساوية، والزوايا المتتالية متكاملة. المعين أضلاعه متساوية وقطراه متعامدان.",
+      "المساحة نصف مجموع القاعدتين في الارتفاع."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "مساحة المعين = نصف حاصل ضرب القطرين",
+      "½(8 + 12) × 4 = 40 cm²"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تجعل قطري كل متوازي أضلاع متعامدين.",
+      "لا تنس النصف."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c5-5",
+   "title": "ملخص الأسطوانة والكرة (ص114–117)",
+   "pages": [
+    114,
+    117
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "الحجم πr²h، والمساحة الجانبية 2πrh، والكلية 2πrh + 2πr².",
+      "الحجم (4/3)πr³، والمساحة السطحية 4πr²."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "r = 7, h = 12: الحجم 1848 cm³",
+      "r = 7: المساحة 616 cm²"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تستعمل القطر بدل نصف القطر.",
+      "لا تكتب 3/4."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c5-6",
+   "title": "ملخص مساحة الأشكال المركبة المنتظمة وغير المنتظمة (ص118–121)",
+   "pages": [
+    118,
+    121
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "قسّم الشكل إلى أشكال بسيطة ثم اجمع أو اطرح.",
+      "قرّب الشكل إلى أشكال منتظمة لتقدير المساحة."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "10 + 30 = 40 cm²",
+      "مثلث يقارب العملة: 60 cm²"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تحسب الجزء مرتين.",
+      "الناتج تقديري."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c6-1",
+   "title": "ملخص تمثيل جدول دالة محددة في المستوى الإحداثي (ص125–128)",
+   "pages": [
+    125,
+    128
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "كل عمود زوج مرتب (x, y) نعينه ثم نصل النقاط."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "(1,3)، (2,3)، (3,3)"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تبدل x و y."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c6-2",
+   "title": "ملخص مقدمة في الدوال (ص129–132)",
+   "pages": [
+    129,
+    132
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "الدالة علاقة تربط كل مدخلة بمخرجة واحدة فقط."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "1→2، 3→4 دالة"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "مخرجة واحدة لمدخلتين مسموحة."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c6-3",
+   "title": "ملخص الدوال الخطية (ص133–136)",
+   "pages": [
+    133,
+    136
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "الدالة الخطية y = mx + t وتمثل بمستقيم تكفي لرسمه نقطتان."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "y = 3x − 2"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تكتف بنقطة واحدة."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c6-4",
+   "title": "ملخص الانعكاس والدوران في المستوى الإحداثي (ص137–140)",
+   "pages": [
+    137,
+    140
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "حول محور السينات (x, y) تصير (x, −y)، وحول الصادات (−x, y).",
+      "90° عكس العقارب: (−y, x). 180°: (−x, −y). 270° عكس العقارب: (y, −x)."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "(2,2) تصير (2,−2)",
+      "(1,2) بدوران 90° تصير (−2,1)"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تغير الإحداثيين معًا.",
+      "90° مع العقارب تساوي 270° عكسها."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c6-5",
+   "title": "ملخص الانسحاب في المستوى الإحداثي (ص141–144)",
+   "pages": [
+    141,
+    144
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "يمينًا نضيف إلى x ويسارًا نطرح، وأعلى نضيف إلى y وأسفل نطرح."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "(3,4) يمين 2: (5,4)"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "الانسحاب لا يغير الشكل."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c7-1",
+   "title": "ملخص مقاييس النزعة المركزية والمدى (ص148–151)",
+   "pages": [
+    148,
+    151
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "المدى الفرق بين أكبر وأصغر قيمة، الوسيط القيمة الوسطى بعد الترتيب، المنوال الأكثر تكرارًا، الوسط المجموع على العدد."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "2, 3, 3, 7: المنوال 3"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "رتب قبل الوسيط."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c7-2",
+   "title": "ملخص تمثيل البيانات ببيان الشاربين (ص152–155)",
+   "pages": [
+    152,
+    155
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "رتب البيانات، ثم جد الوسيط، فالربيع الأدنى والأعلى، وأصغر وأكبر قيمة."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "الصندوق من الربيع الأدنى إلى الأعلى."
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تضم الوسيط إلى النصفين."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c7-3",
+   "title": "ملخص التجربة العشوائية (ص156–159)",
+   "pages": [
+    156,
+    159
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "عدد نتائج فعلين متتاليين = عدد نتائج الأول × عدد نتائج الثاني."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "نقود ونرد: 2 × 6 = 12"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تجمع بدل الضرب."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c7-4",
+   "title": "ملخص الحدث: المستقل وغير المستقل (ص160–163)",
+   "pages": [
+    160,
+    163
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "الحدثان مستقلان إذا لم يؤثر أحدهما في الآخر."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "سحب مع الإرجاع: مستقلان"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "السحب دون إرجاع يغير الاحتمال."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c7-5",
+   "title": "ملخص الاحتمالات (ص164–167)",
+   "pages": [
+    164,
+    167
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "P(E) = عدد عناصر الحدث على عدد عناصر فضاء العينة، والحدثان المتتامان مجموعهما 1."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "P(E) + P(غير E) = 1"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "الاحتمال لا يزيد على 1."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c7-6",
+   "title": "ملخص الاحتمال التجريبي والنظري (ص168–171)",
+   "pages": [
+    168,
+    171
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "التجريبي من تكرار التجربة، والنظري من عدد النتائج الممكنة."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "15 إصابة من 25: 3/5 تجريبي"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تخلط التكرار بعدد النتائج."
+     ]
+    }
+   ],
+   "definitions": []
+  },
+  {
+   "id": "c7-7",
+   "title": "ملخص خطة حل المسألة (تمثيل المسألة) (ص172–173)",
+   "pages": [
+    172,
+    173
+   ],
+   "reviewStatus": "draft",
+   "sections": [
+    {
+     "title": "القواعد",
+     "items": [
+      "افهم، خطط، حل، تحقق. التمثيل على مستقيم أو جدول يوضح المسألة."
+     ]
+    },
+    {
+     "title": "أمثلة",
+     "items": [
+      "25 للأمام و 5 للخلف: الصافي 20"
+     ]
+    },
+    {
+     "title": "أخطاء شائعة",
+     "items": [
+      "لا تنس آخر خطوة قبل التراجع."
+     ]
+    }
+   ],
+   "definitions": []
   }
  ],
  "handouts": [
@@ -804,6 +1530,457 @@ export default {
      "c3-3",
      "c3-4",
      "c3-5"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c4-1",
+   "title": "ملزمة حل معادلات الدرجة الأولى بمتغير واحد بخطوتين (ص75–78)",
+   "scope": {
+    "lessons": [
+     "c4-1"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c4-2",
+   "title": "ملزمة حل معادلات الدرجة الأولى بمتغير واحد بعدة خطوات (ص79–82)",
+   "scope": {
+    "lessons": [
+     "c4-2"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c4-3",
+   "title": "ملزمة حل معادلات الدرجة الثانية بمتغير واحد (ص83–86)",
+   "scope": {
+    "lessons": [
+     "c4-3"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c4-4",
+   "title": "ملزمة حل المتباينات الجبرية ذات الخطوتين (ص87–90)",
+   "scope": {
+    "lessons": [
+     "c4-4"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c4-5",
+   "title": "ملزمة حل المتباينات الجبرية متعددة الخطوات (ص91–94)",
+   "scope": {
+    "lessons": [
+     "c4-5"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-ch4",
+   "title": "ملزمة الفصل الرابع: المعادلات والمتباينات",
+   "scope": {
+    "lessons": [
+     "c4-1",
+     "c4-2",
+     "c4-3",
+     "c4-4",
+     "c4-5"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c5-1",
+   "title": "ملزمة علاقة الزوايا والمستقيمات (نظريات) (ص98–101)",
+   "scope": {
+    "lessons": [
+     "c5-1"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c5-2",
+   "title": "ملزمة تطابق المثلثات (ص102–105)",
+   "scope": {
+    "lessons": [
+     "c5-2"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c5-3",
+   "title": "ملزمة خواص المثلثات: متساوي الساقين والأضلاع والقائم (ص106–109)",
+   "scope": {
+    "lessons": [
+     "c5-3"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c5-4",
+   "title": "ملزمة متوازي الأضلاع والمعين وشبه المنحرف (ص110–113)",
+   "scope": {
+    "lessons": [
+     "c5-4"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c5-5",
+   "title": "ملزمة الأسطوانة والكرة (ص114–117)",
+   "scope": {
+    "lessons": [
+     "c5-5"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c5-6",
+   "title": "ملزمة مساحة الأشكال المركبة المنتظمة وغير المنتظمة (ص118–121)",
+   "scope": {
+    "lessons": [
+     "c5-6"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-ch5",
+   "title": "ملزمة الفصل الخامس: الهندسة والقياس",
+   "scope": {
+    "lessons": [
+     "c5-1",
+     "c5-2",
+     "c5-3",
+     "c5-4",
+     "c5-5",
+     "c5-6"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c6-1",
+   "title": "ملزمة تمثيل جدول دالة محددة في المستوى الإحداثي (ص125–128)",
+   "scope": {
+    "lessons": [
+     "c6-1"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c6-2",
+   "title": "ملزمة مقدمة في الدوال (ص129–132)",
+   "scope": {
+    "lessons": [
+     "c6-2"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c6-3",
+   "title": "ملزمة الدوال الخطية (ص133–136)",
+   "scope": {
+    "lessons": [
+     "c6-3"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c6-4",
+   "title": "ملزمة الانعكاس والدوران في المستوى الإحداثي (ص137–140)",
+   "scope": {
+    "lessons": [
+     "c6-4"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c6-5",
+   "title": "ملزمة الانسحاب في المستوى الإحداثي (ص141–144)",
+   "scope": {
+    "lessons": [
+     "c6-5"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-ch6",
+   "title": "ملزمة الفصل السادس: الهندسة الإحداثية",
+   "scope": {
+    "lessons": [
+     "c6-1",
+     "c6-2",
+     "c6-3",
+     "c6-4",
+     "c6-5"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c7-1",
+   "title": "ملزمة مقاييس النزعة المركزية والمدى (ص148–151)",
+   "scope": {
+    "lessons": [
+     "c7-1"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c7-2",
+   "title": "ملزمة تمثيل البيانات ببيان الشاربين (ص152–155)",
+   "scope": {
+    "lessons": [
+     "c7-2"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c7-3",
+   "title": "ملزمة التجربة العشوائية (ص156–159)",
+   "scope": {
+    "lessons": [
+     "c7-3"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c7-4",
+   "title": "ملزمة الحدث: المستقل وغير المستقل (ص160–163)",
+   "scope": {
+    "lessons": [
+     "c7-4"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c7-5",
+   "title": "ملزمة الاحتمالات (ص164–167)",
+   "scope": {
+    "lessons": [
+     "c7-5"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c7-6",
+   "title": "ملزمة الاحتمال التجريبي والنظري (ص168–171)",
+   "scope": {
+    "lessons": [
+     "c7-6"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-c7-7",
+   "title": "ملزمة خطة حل المسألة (تمثيل المسألة) (ص172–173)",
+   "scope": {
+    "lessons": [
+     "c7-7"
+    ]
+   },
+   "parts": [
+    "summary",
+    "workedExamples",
+    "questions"
+   ],
+   "questionsPerLesson": 10,
+   "includeModelAnswers": true
+  },
+  {
+   "id": "h-ch7",
+   "title": "ملزمة الفصل السابع: الإحصاء والاحتمالات",
+   "scope": {
+    "lessons": [
+     "c7-1",
+     "c7-2",
+     "c7-3",
+     "c7-4",
+     "c7-5",
+     "c7-6",
+     "c7-7"
     ]
    },
    "parts": [
