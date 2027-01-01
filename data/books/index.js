@@ -1,18 +1,12 @@
 import { SAMPLE_BOOKS } from './sample';
-import { AR1 } from './m2/m2-arabic-1';
-import { AR2 } from './m2/m2-arabic-2';
 import { ISL } from './m2/m2-islamic';
 import { BIO } from './m2/m2-biology';
 import { SOC } from './m2/m2-social';
-import { MTH } from './m2/m2-math';
 import { ETH } from './m2/m2-ethics';
 import { COMP } from './m2/m2-computer';
 import { P5_SOC } from './p5/p5-social';
 import { P5_ISL } from './p5/p5-islamic';
-import { P5_MATH } from './p5/p5-math';
-import { P5_MEX } from './p5/p5-mathex';
 import { P5_SCI } from './p5/p5-science';
-import { P5_EN } from './p5/p5-english';
 import { P6_ISL } from './p6/p6-islamic';
 import { P6_AR } from './p6/p6-arabic';
 import { P6_MATH } from './p6/p6-math';
@@ -86,6 +80,18 @@ import H4_CH_NOTES from './h4/h4-chemistry-notes';
 import H4_SM_LESSONS from './h4/h4-scimath-lessons';
 import H4_SM_EXAMS from './h4/h4-scimath-exams';
 import H4_SM_NOTES from './h4/h4-scimath-notes';
+import M2_AR_LESSONS from './m2/m2-arabic-lessons';
+import M2_AR_EXAMS from './m2/m2-arabic-exams';
+import M2_AR_NOTES from './m2/m2-arabic-notes';
+import M2_MA_LESSONS from './m2/m2-math-lessons';
+import M2_MA_EXAMS from './m2/m2-math-exams';
+import M2_MA_NOTES from './m2/m2-math-notes';
+import P5_EN_LESSONS from './p5/p5-english-lessons';
+import P5_EN_EXAMS from './p5/p5-english-exams';
+import P5_EN_NOTES from './p5/p5-english-notes';
+import P5_MA_LESSONS from './p5/p5-math-lessons';
+import P5_MA_EXAMS from './p5/p5-math-exams';
+import P5_MA_NOTES from './p5/p5-math-notes';
 import M2_PH_LESSONS from './m2/m2-physics-lessons';
 import M2_PH_EXAMS from './m2/m2-physics-exams';
 import M2_PH_NOTES from './m2/m2-physics-notes';
@@ -202,7 +208,12 @@ function writtenQuestion(id, v, marks, pages) {
 // تمارين الدرس المكتوبة داخله (اختيار، فراغ، صح وخطأ). التمارين الكتابية مكررة من ملف الاختبارات فلا تُعاد.
 function exerciseQuestion(id, e, pages) {
   const base = { id, pageRef: clamp(e.page, pages), text: e.ask, points: e.marks || 1, why: e.solution, task: e.task };
-  if (e.type === 'choice') return { ...base, type: 'mcq', options: e.options, answer: e.answer };
+  // خيار فارغ في البيانات لا يُعرض، ويبقى الجواب الصحيح في موضعه بعد الحذف.
+  if (e.type === 'choice') {
+    const options = e.options.filter((o) => String(o).trim());
+    const answer = options.indexOf(e.options[e.answer]);
+    return answer < 0 || options.length < 2 ? null : { ...base, type: 'mcq', options, answer };
+  }
   if (e.type === 'blank') return { ...base, type: 'fill', answer: e.answer, accepted: list(e.accepted) };
   if (e.type === 'tf') return { ...base, type: 'tf', answer: e.answer };
   return null;
@@ -218,10 +229,22 @@ function extraQuestion(q, id) {
 // يحوّل كتاب الملفات الثلاثة (دروس، اختبارات، ملازم) إلى صيغة الشاشات.
 // لكل وحدة اختبار واحد يضم كل نماذج أسئلتها، و«اختبار الباب» هو نفسه.
 // secondFrom: أول صفحة من الفصل الدراسي الثاني، لكتاب لا تحمل دروسه رقم الفصل.
-function buildBook({ id, subject, title, lessons, exams, notes, part = 1, secondFrom }) {
-  const semesterOf = (u) => u.semester || (secondFrom && u.pages[0] >= secondFrom ? 2 : part);
+function buildBook({ id, subject, title, lessons, exams, notes, part = 1, secondFrom, allParts, topicChapters }) {
+  // allParts: جزءا الكتاب في كتاب واحد. topicChapters: الدرس الذي له ملخص واختبار بلا خطوات (الأدب) يصير باباً.
+  const semesterOf = (u) => u.semester || (secondFrom && u.pages[0] >= secondFrom ? 2 : (allParts ? u.part || 1 : part));
   const units = list(lessons.chapters).filter((u) => (u.part || 1) === part); // الجزء الثاني كتاب مستقل
-  const items = units.length ? units : lessons.lessons.filter((l) => (l.part || 1) === part).map((l) => ({ id: l.id, title: l.title, pages: l.pages, semester: l.semester }));
+  const order = (x) => (String(x.id).match(/\d+/g) || []).map(Number);
+  let pool = lessons.lessons;
+  if (topicChapters) {
+    const partOfChapter = {};
+    lessons.lessons.forEach((l) => { partOfChapter[order(l)[0]] = l.part || 1; });
+    const have = new Set(lessons.lessons.map((l) => l.id));
+    const noted = new Set(list(notes.summaries).map((x) => x.lessonId || x.id));
+    const extraTopics = list(exams.tests).filter((t) => !have.has(t.topicId) && noted.has(t.topicId))
+      .map((t) => ({ id: t.topicId, title: t.title, pages: t.pages, part: partOfChapter[order({ id: t.topicId })[0]] || 1, topicOnly: true }));
+    pool = [...lessons.lessons, ...extraTopics].sort((a, b) => (order(a)[0] - order(b)[0]) || (order(a)[1] - order(b)[1]));
+  }
+  const items = units.length ? units : pool.filter((l) => allParts || (l.part || 1) === part).map((l) => ({ id: l.id, title: l.title, pages: l.pages, semester: l.semester, part: l.part, topicOnly: l.topicOnly }));
   const chapters = []; const questions = []; const monthlyExams = []; const chapterPool = {};
   items.forEach((u, n) => {
     const chId = `u${String(n + 1).padStart(2, '0')}`;
@@ -237,22 +260,23 @@ function buildBook({ id, subject, title, lessons, exams, notes, part = 1, second
       }));
       qs = [...varied, ...qs];
     } else {
+      if (u.topicOnly) list(exams.tests).filter((t) => t.topicId === u.id).forEach((t) => t.slots.forEach((s) => s.variants.forEach((v, i) => qs.push(writtenQuestion(`${id}-${s.id}-v${i + 1}`, v, s.marks, u.pages)))));
       mine.forEach((l) => {
         list(l.exercises).forEach((e, i) => { const q = exerciseQuestion(`${id}-${l.id}-ex${i + 1}`, e, l.pages); if (q) qs.push(q); });
         list(exams.tests).filter((t) => t.topicId === l.id).forEach((t) => t.slots.forEach((s) => s.variants.forEach((v, i) => qs.push(writtenQuestion(`${id}-${s.id}-v${i + 1}`, v, s.marks, l.pages)))));
       });
     }
     questions.push(...qs);
-    const sums = mine.map((l) => ({ l, s: summaryOf(l, list(notes.summaries).find((x) => (x.lessonId || x.id) === l.id), notes.tables) }));
+    const sums = (u.topicOnly ? [u] : mine).map((l) => ({ l, s: summaryOf(l, list(notes.summaries).find((x) => (x.lessonId || x.id) === l.id), notes.tables) }));
     chapters.push({
       id: chId, semester: semesterOf(u), title: u.title, pages: u.pages,
       summary: {
-        intro: sums.length ? sums[0].s.intro : '',
+        intro: sums.length ? sums[0].s.intro || (u.topicOnly ? u.title : '') : '',
         sections: sums.flatMap(({ l, s }) => s.sections.map((x) => ({ h: sums.length > 1 ? `${l.title} — ${x.h}` : x.h, body: x.body }))),
         definitions: sums.flatMap(({ s }) => s.definitions),
         tables: sums.flatMap(({ s }) => s.tables),
       },
-      lesson: { welcome: u.title, topics: mine.map((l, k) => ({ ...topicOf(l), n: k + 1 })) },
+      ...(mine.length || !u.topicOnly ? { lesson: { welcome: u.title, topics: mine.map((l, k) => ({ ...topicOf(l), n: k + 1 })) } } : {}),
     });
     const marks = qs.reduce((sum, q) => sum + q.points, 0);
     const exam = {
@@ -264,7 +288,7 @@ function buildBook({ id, subject, title, lessons, exams, notes, part = 1, second
     chapterPool[chId] = exam.forms[0].questions;
   });
   // اختبارات لا درس لها (مفردات وقراءة): اختبار قائم بعنوانه حتى لا تضيع أسئلته.
-  const lessonIds = new Set(lessons.lessons.map((l) => l.id));
+  const lessonIds = new Set(pool.map((l) => l.id));
   if (!exams.unitExams && part === 1) {
     // اختبار واحد لكل وحدة يجمع مفرداتها وقراءتها.
     const units = {};
@@ -274,7 +298,7 @@ function buildBook({ id, subject, title, lessons, exams, notes, part = 1, second
       const qs = ts.flatMap((t) => t.slots.flatMap((s) => s.variants.map((v, i) => writtenQuestion(`${id}-${s.id}-v${i + 1}`, v, s.marks, t.pages || pages))));
       const marks = qs.reduce((sum, q) => sum + q.points, 0);
       monthlyExams.push({
-        id: `month-${id}-unit-${unit}`, title: `اختبار المفردات والقراءة (الوحدة ${unit})`, semester: semesterOf({ pages }),
+        id: `month-${id}-unit-${unit}`, title: ts[0].unit ? `اختبار المفردات والقراءة (الوحدة ${unit})` : ts[0].title, semester: semesterOf({ pages }),
         durationMinutes: qs.length * 3, totalMarks: marks, passMark: Math.ceil(marks / 2), topics: [], forms: [{ key: 'A', title: '', questions: qs }],
       });
     });
@@ -322,8 +346,18 @@ const H4_SCIENCE_BOOKS = () => [
   buildBook({ id: 'h4bi1', subject: 'الأحياء', title: 'الأحياء', lessons: H4_BI_LESSONS, exams: H4_BI_EXAMS, notes: H4_BI_NOTES }),
 ];
 
+// الثاني المتوسط: العربي بجزأيه من الملفات الجديدة.
+const M2_ARABIC = () => [1, 2].map((part) => buildBook({ id: `ar${part}`, part, subject: 'اللغة العربية', title: `اللغة العربية: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M2_AR_LESSONS, exams: M2_AR_EXAMS, notes: M2_AR_NOTES, topicChapters: true }));
+
+// رياضيات الثاني المتوسط: كتاب واحد من ملفات m2-math-*، ويدخله الجزء الثاني تلقائياً حين تُضاف دروسه (part: 2).
+const M2_MATH = () => buildBook({ id: 'mth', subject: 'الرياضيات', title: 'الرياضيات', lessons: M2_MA_LESSONS, exams: M2_MA_EXAMS, notes: M2_MA_NOTES, allParts: true });
+
 // الخامس الابتدائي: ملفات العربي الجديدة، بمعرّف الكتاب القديم.
 const P5_ARABIC = () => buildBook({ id: 'p5-ar', subject: 'قواعد اللغة العربية', title: 'قواعد اللغة العربية', lessons: P5_AR_LESSONS, exams: P5_AR_EXAMS, notes: P5_AR_NOTES, secondFrom: 46 });
+
+// رياضيات وإنكليزي الخامس من الملفات الجديدة، كل منهما كتاب واحد بفصلين.
+const P5_MATHS = () => buildBook({ id: 'p5-math', subject: 'الرياضيات', title: 'الرياضيات', lessons: P5_MA_LESSONS, exams: P5_MA_EXAMS, notes: P5_MA_NOTES, allParts: true });
+const P5_ENGLISH = () => buildBook({ id: 'p5-en', subject: 'اللغة الإنجليزية', title: 'اللغة الإنجليزية', lessons: P5_EN_LESSONS, exams: P5_EN_EXAMS, notes: P5_EN_NOTES, allParts: true });
 
 // الثاني المتوسط: ملفات الفيزياء والإنكليزي والكيمياء الجديدة. تبقى معرّفات الكتب كما كانت.
 const M2_PHY = () => buildBook({ id: 'phy', subject: 'الفيزياء', title: 'الفيزياء', lessons: M2_PH_LESSONS, exams: M2_PH_EXAMS, notes: M2_PH_NOTES, secondFrom: 45 });
@@ -340,8 +374,8 @@ const REAL_BOOKS = {
   m1: () => [1, 2].map((part) => buildBook({ id: `m1ar${part}`, part, subject: 'اللغة العربية', title: `اللغة العربية: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_AR_LESSONS, exams: M1_AR_EXAMS, notes: M1_AR_NOTES })).concat(buildBook({ id: 'm1en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: M1_EN_LESSONS, exams: M1_EN_EXAMS, notes: M1_EN_NOTES })).concat([1, 2].map((part) => buildBook({ id: `m1ch${part}`, part, subject: 'الكيمياء', title: `الكيمياء: الفصل الدراسي ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_CH_LESSONS, exams: M1_CH_EXAMS, notes: M1_CH_NOTES }))).concat(buildBook({ id: 'm1ph', subject: 'الفيزياء', title: 'الفيزياء', lessons: M1_PH_LESSONS, exams: M1_PH_EXAMS, notes: M1_PH_NOTES })).concat(buildBook({ id: 'm1ma', subject: 'الرياضيات', title: 'الرياضيات', lessons: M1_MA_LESSONS, exams: M1_MA_EXAMS, notes: M1_MA_NOTES })).concat([buildBook({ id: 'm1bi', subject: 'الأحياء', title: 'الأحياء', lessons: M1_BI_LESSONS, exams: M1_BI_EXAMS, notes: M1_BI_NOTES }), ...[1, 2].map((part) => buildBook({ id: `m1so${part}`, part, subject: 'الاجتماعيات', title: `الاجتماعيات: الجزء ${part === 1 ? 'الأول' : 'الثاني'}`, lessons: M1_SO_LESSONS, exams: M1_SO_EXAMS, notes: M1_SO_NOTES }))]).concat(M1_MORE()),
   m3: () => [buildBook({ id: 'm3is1', subject: 'التربية الإسلامية', title: 'القرآن الكريم والتربية الإسلامية', lessons: M3_IS_LESSONS, exams: M3_IS_EXAMS, notes: M3_IS_NOTES }), buildBook({ id: 'm3so1', subject: 'الاجتماعيات', title: 'الاجتماعيات', lessons: M3_SO_LESSONS, exams: M3_SO_EXAMS, notes: M3_SO_NOTES }), buildBook({ id: 'm3bi1', subject: 'الأحياء', title: 'الإنسان وصحته', lessons: M3_BI_LESSONS, exams: M3_BI_EXAMS, notes: M3_BI_NOTES }), buildBook({ id: 'm3ma1', subject: 'الرياضيات', title: 'الرياضيات', lessons: M3_MA_LESSONS, exams: M3_MA_EXAMS, notes: M3_MA_NOTES }), buildBook({ id: 'm3ph1', subject: 'الفيزياء', title: 'الفيزياء', lessons: M3_PH_LESSONS, exams: M3_PH_EXAMS, notes: M3_PH_NOTES }), buildBook({ id: 'm3ch1', subject: 'الكيمياء', title: 'الكيمياء', lessons: M3_CH_LESSONS, exams: M3_CH_EXAMS, notes: M3_CH_NOTES }), buildBook({ id: 'm3ar1', subject: 'اللغة العربية', title: 'اللغة العربية: الجزء الأول', lessons: M3_AR_LESSONS, exams: M3_AR_EXAMS, notes: M3_AR_NOTES }), buildBook({ id: 'm3en1', subject: 'اللغة الإنجليزية', title: 'English for Iraq: القواعد', lessons: M3_EN_LESSONS, exams: M3_EN_EXAMS, notes: M3_EN_NOTES })],
   h4s: H4_SCIENCE_BOOKS,
-  m2: () => [AR1, AR2, ISL, BIO, SOC, M2_PHY(), MTH, M2_ENG(), ETH, COMP, M2_CHEM()],
-  p5: () => [P5_SOC, P5_ISL, P5_MATH, P5_MEX, P5_SCI, P5_ARABIC(), P5_EN],
+  m2: () => [...M2_ARABIC(), ISL, BIO, SOC, M2_PHY(), M2_MATH(), M2_ENG(), ETH, COMP, M2_CHEM()],
+  p5: () => [P5_SOC, P5_ISL, P5_MATHS(), P5_SCI, P5_ARABIC(), P5_ENGLISH()],
   p6: () => [P6_SOC, P6_ISL, P6_MATH, P6_MATHEX, P6_SCI, P6_AR, P6_EN],
 };
 
